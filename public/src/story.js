@@ -1,4 +1,4 @@
-// Story, lessons and news for FarmFolio Club (theme F3: "Investing because TikTok said so").
+// Story, lessons and news for FarmFolio Club.
 // All game people, products and prices are FICTIONAL. Example numbers are invented.
 // Real research is only used where labelled, with its limits stated.
 // Step kinds: say, lesson, quiz, pick, evidence, choice. Choice effects: coins (net), save, loan (debt added), trust, ev (evidence score), flag, build.

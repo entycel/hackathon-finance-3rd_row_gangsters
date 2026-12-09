@@ -1,4 +1,4 @@
-// Club Academy: an 8-topic investing course for F3. Original questions, written for this game.
+// Club Academy: an 8-topic investing course. Original questions, written for this game.
 // "Source-based" = concepts from the cited guides. "Club scenario" = fictional. All money is fictional.
 // Sources: CSA "Investing Basics" guide (Canada); Scribd "Beginner's Guide to Asset Allocation" (only the listing summary was readable);
 // Investor.gov (US SEC); FINRA Foundation/CFA Institute (2023, US); Euronews (13 Aug 2026). None describe Lithuanian rules.
@@ -102,7 +102,7 @@
         [`Pause and ask for clear information. If it stays unclear, do not invest`, `Correct. No information means no way to assess risk.`], [`Invest a small amount to find out`, `A small amount can still be lost, and you will not know more.`], [`Invest because high returns are exciting`, `Excitement is not evidence.`]),
       Q('M', 'Concept', `GreenLedger charges a fee on sale and a penalty for selling in the first two seasons. Why do these matter?`, `Fees and penalties reduce returns and limit your flexibility to sell.`,
         [`They reduce what you keep and make it harder to sell when you need cash`, `Correct.`], [`They do not matter if the return is high`, `Costs still cut into returns, and penalties can lock money in.`], [`They only matter to professionals`, `Everyone pays costs.`]),
-      Q('H', 'Decision', `The club is split 3 to 2 on a token, and nobody can say how it makes money. Which process fits the F3 question best?`, `Group decisions improve when claims are tested with evidence, not just counted as votes.`,
+      Q('H', 'Decision', `The club is split 3 to 2 on a token, and nobody can say how it makes money. Which process fits a group that wants to decide on evidence, not hype?`, `Group decisions improve when claims are tested with evidence, not just counted as votes.`,
         [`Write the unanswered questions, give each member one to research, and decide only if the evidence answers them`, `Correct. Evidence comes first, not the head count.`], [`Go with the majority`, `A vote shows opinions, not whether the token works.`], [`Let the most confident member decide`, `Confidence is not evidence.`])
     ] },
   { id: 'L8', ch: 7, title: 'Misleading promises and social media hype', src: [EN, IGF, CSA],

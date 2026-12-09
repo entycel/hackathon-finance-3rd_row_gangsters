@@ -232,7 +232,7 @@ function renderAcademy() {
   const el = $('#tab-academy'), a = S.ac;
   if (a.l === null) {
     const shown = ACADEMY.filter((l, i) => lAvail(i)), hidden = ACADEMY.length - shown.length;
-    el.innerHTML = `<div class="chap"><span class="mod">F3 · Investing because TikTok said so</span><h2>Club Academy</h2></div>
+    el.innerHTML = `<div class="chap"><h2>Club Academy</h2></div>
       <div class="card"><p>Eight short lessons with graded questions. Each one is part of the club's story. Correct answers earn XP and coins you can spend on your farm.</p>
       <p class="small">📘 Source-based ideas are marked and linked in each lesson. 🎭 Club scenarios are fictional. All money here is fictional. This is education, not personal advice. Canadian and US guides are not Lithuanian rules, so check your own national regulator.</p></div>` +
       shown.map((l) => { const i = ACADEMY.indexOf(l), n = l.qs.filter((q, k) => S.done[qid(l, k)]).length; return `<div class="card say"><div class="av">${S.acad[l.id] ? '✅' : '🎓'}</div><div class="bub"><b>Lesson ${i + 1} of ${ACADEMY.length}</b>${l.title}<div class="small">${n}/${l.qs.length} questions answered</div></div><button class="btn ${S.acad[l.id] ? 'ghost' : ''}" data-l="${i}">${S.acad[l.id] ? 'Review' : n ? 'Continue' : 'Start'}</button></div>`; }).join('') +
