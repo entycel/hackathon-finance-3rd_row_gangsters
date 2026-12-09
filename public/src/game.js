@@ -47,7 +47,7 @@ function fresh() {
 let S;
 try { S = JSON.parse(localStorage.getItem(KEY)); } catch (e) { S = null; }
 if (!S || !S.grid) S = fresh();
-{ const D = fresh(); for (const k in D) if (S[k] === undefined) S[k] = D[k]; S.unl.c = S.unl.c || { wheat: 1 }; if (S.tab === 'city') S.tab = 'farm';
+{ const D = fresh(); for (const k in D) if (S[k] === undefined) S[k] = D[k]; S.unl.c = S.unl.c || { wheat: 1 }; if (S.tab === 'city') S.tab = 'farm'; if (S.tab === 'academy') S.tab = 'story';
   if (S.grid.length < N) { const old = S.grid, ng = Array.from({ length: N }, () => Array(N).fill(null)); old.forEach((r, y) => r.forEach((c, x) => { if (c) ng[y][x] = c; })); S.grid = ng; } delete S.own;
   [['library', 60], ['square', 50], ['bank', 75], ['tower', 150]].forEach(([t, v]) => { S.grid.forEach((r) => r.forEach((c, i) => { if (c && c.t === t) { r[i] = null; S.coins += v; } })); delete S.unl.b[t]; });
   S.grid.forEach((r) => r.forEach((c, i) => { if (c && c.t === 'house') r[i] = null; })); delete S.unl.b.house; delete S.streak; delete S.best; delete S.last;
@@ -124,7 +124,11 @@ function dailyBind() {
     const c = tried ? 4 : 8; gain(c, tried ? 5 : 10); S.dl.q = 1; dTick('q'); toast(`+${c} coins, +${tried ? 5 : 10} XP`); save(); render();
   });
 }
-function renderStory() { renderStory0(); const el = $('#tab-story'); el.insertAdjacentHTML('afterbegin', dailyHtml()); dailyBind(); }
+function renderStory() {
+  const el = $('#tab-story'); if (S.ac.l !== null) return renderAcademyInto(el);
+  renderStory0(); el.insertAdjacentHTML('afterbegin', dailyHtml()); dailyBind();
+  el.insertAdjacentHTML('beforeend', '<div id="acadbox"></div>'); renderAcademyInto($('#acadbox'));
+}
 function renderStory0() {
   const el = $('#tab-story');
   if (S.sum) {
@@ -228,8 +232,8 @@ function widget() {
 const lAvail = (i) => i === 0 || (S.acad[ACADEMY[i - 1].id] && S.ch >= ACADEMY[i].ch);
 const qid = (l, i) => `ac.${l.id}.${i}`;
 const srcLinks = (l) => l.src.map((s) => `<a href="${s.u}" target="_blank" rel="noopener">${s.t}</a>`).join(' · ');
-function renderAcademy() {
-  const el = $('#tab-academy'), a = S.ac;
+function renderAcademyInto(el) {
+  const a = S.ac;
   if (a.l === null) {
     const shown = ACADEMY.filter((l, i) => lAvail(i)), hidden = ACADEMY.length - shown.length;
     el.innerHTML = `<div class="chap"><h2>Club Academy</h2></div>
@@ -237,15 +241,15 @@ function renderAcademy() {
       <p class="small">📘 Source-based ideas are marked and linked in each lesson. 🎭 Club scenarios are fictional. All money here is fictional. This is education, not personal advice. Canadian and US guides are not Lithuanian rules, so check your own national regulator.</p></div>` +
       shown.map((l) => { const i = ACADEMY.indexOf(l), n = l.qs.filter((q, k) => S.done[qid(l, k)]).length; return `<div class="card say"><div class="av">${S.acad[l.id] ? '✅' : '🎓'}</div><div class="bub"><b>Lesson ${i + 1} of ${ACADEMY.length}</b>${l.title}<div class="small">${n}/${l.qs.length} questions answered</div></div><button class="btn ${S.acad[l.id] ? 'ghost' : ''}" data-l="${i}">${S.acad[l.id] ? 'Review' : n ? 'Continue' : 'Start'}</button></div>`; }).join('') +
       (hidden ? `<p class="small" style="color:#fff6dc;text-shadow:0 1px 3px #000a">More lessons unlock as you finish lessons and story chapters.</p>` : '<div class="card"><h3>🎉 Course complete</h3><p>You finished the Club Academy.</p></div>');
-    el.querySelectorAll('[data-l]').forEach((b) => (b.onclick = () => { const l = ACADEMY[+b.dataset.l]; S.ac = { l: +b.dataset.l, i: Math.max(0, l.qs.findIndex((q, k) => !S.done[qid(l, k)])), p: 'read' }; save(); renderAcademy(); }));
+    el.querySelectorAll('[data-l]').forEach((b) => (b.onclick = () => { const l = ACADEMY[+b.dataset.l]; S.ac = { l: +b.dataset.l, i: Math.max(0, l.qs.findIndex((q, k) => !S.done[qid(l, k)])), p: 'read' }; save(); render(); }));
     return;
   }
-  const l = ACADEMY[a.l], back = () => { S.ac = { l: null, i: 0, p: 'list' }; save(); renderAcademy(); };
+  const l = ACADEMY[a.l], back = () => { S.ac = { l: null, i: 0, p: 'list' }; save(); render(); };
   if (a.p === 'read') {
     el.innerHTML = `<div class="chap"><span class="mod">Lesson ${a.l + 1} of ${ACADEMY.length}</span><h2>${l.title}</h2></div><div class="card"><div class="mod">🎭 Fictional club scenario</div><p>${l.scene}</p></div>
       <div class="card lesson-card"><div class="mod">📘 Source-based ideas</div>${l.learn.map((p) => `<p>${p}</p>`).join('')}<p class="small">Sources: ${srcLinks(l)}</p><p class="small">Rewritten in the game's own words. Not Lithuanian regulation. Fictional money only. Not personal advice.</p></div>
       <button class="btn" id="go">Start the questions</button> <button class="btn ghost" id="bk">Back</button>`;
-    $('#go').onclick = () => { S.ac.p = 'quiz'; save(); renderAcademy(); }; $('#bk').onclick = back; return;
+    $('#go').onclick = () => { S.ac.p = 'quiz'; save(); render(); }; $('#bk').onclick = back; return;
   }
   if (a.i >= l.qs.length) {
     const first = !S.acad[l.id];
@@ -266,7 +270,7 @@ function renderAcademy() {
     if (!S.done[id]) { S.done[id] = 1; const f = S.tries[id] === 1, c = f ? rw[0] : Math.floor(rw[0] / 2), x = f ? rw[1] : Math.floor(rw[1] / 2); gain(c, x); msg = `<p class="small">+${c} coins, +${x} XP${f ? '' : ' (half, because of a retry)'}</p>`; renderTop(); }
     save();
     $('#fb').innerHTML = `<div class="good"><b>Correct.</b> ${q.e[q.a]}<br><br><b>The idea:</b> ${q.th}</div><div class="note"><b>Why the others are wrong</b><br>${q.o.map((o, k) => k === q.a ? '' : `• ${o}<br>&nbsp;&nbsp;${q.e[k]}`).filter(Boolean).join('<br>')}</div>${msg}<button class="btn" id="nx">${a.i + 1 >= l.qs.length ? 'Finish the lesson' : 'Next question'}</button>`;
-    $('#nx').onclick = () => { S.ac.i++; save(); renderAcademy(); };
+    $('#nx').onclick = () => { S.ac.i++; save(); render(); };
   }));
 }
 
@@ -536,7 +540,7 @@ function renderTop() {
   $('#coins').textContent = fmt(S.coins); 
 }
 function renderNav() {
-  const tabs = [['story', '📖', 'Story'], ['academy', '🎓', 'Academy'], ['farm', '🚜', 'Farm'], ...(S.unl.f.fund ? [['fund', '🏦', 'Club Fund']] : []), ['news', '📰', 'News']];
+  const tabs = [['story', '📖', 'Learn'], ['farm', '🚜', 'Farm'], ...(S.unl.f.fund ? [['fund', '🏦', 'Club Fund']] : []), ['news', '📰', 'News']];
   $('#nav').innerHTML = tabs.map(([k, i, n]) => `<button data-tab="${k}" class="${S.tab === k ? 'on' : ''}">${i}<span>${n}</span></button>`).join('');
   $('#nav').querySelectorAll('button').forEach((b) => (b.onclick = () => tab(b.dataset.tab)));
 }
@@ -545,7 +549,7 @@ function render() {
   tickSun(); renderTop(); renderNav();
   document.querySelectorAll('.tab').forEach((e) => e.classList.toggle('on', e.id === 'tab-' + S.tab));
   document.querySelectorAll('.tab').forEach((e) => { if (e.id !== 'tab-' + S.tab && e.id !== 'tab-farm') e.innerHTML = ''; });
-  if (S.tab === 'story') renderStory(); if (S.tab === 'academy') renderAcademy(); if (S.tab === 'farm') { renderFarm(); draw(); } if (S.tab === 'fund') renderFund(); if (S.tab === 'news') renderNews();
+  if (S.tab === 'story') renderStory(); if (S.tab === 'farm') { renderFarm(); draw(); } if (S.tab === 'fund') renderFund(); if (S.tab === 'news') renderNews();
 }
 function tab(t) { S.tab = t; render(); }
 $('#reset').onclick = () => { if (confirm('Reset all progress?')) { S = fresh(); save(); render(); } };
