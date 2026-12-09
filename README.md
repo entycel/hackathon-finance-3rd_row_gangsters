@@ -5,10 +5,11 @@ Hackathon app · MNG304 Topic 08 · F3 "Investing because TikTok said so"
 Question: how might we help a group of young people make investment decisions together based on evidence, not hype?
 
 ## What it is
-A story game. A young investment club grows a farm into a town and then a city. Each chapter teaches one idea through a situation the club meets, then asks the player to decide.
+A story game. A young investment club grows a homestead into a village farm and then a grand farm. Each chapter teaches one idea through a situation the club meets, then asks the player to decide.
 
 - Theory: decisions under risk and uncertainty; overconfidence, herding and confirmation bias; group decisions and groupthink; hypotheses and evidence.
 - Practical topics: saving, inflation, compound interest, borrowing, diversification, scams.
+- Farm loop: plant crops, water them with 💧 earned only by learning, harvest, feed animals (chickens, cows, sheep unlock later in the story), and sell goods at the barn. Nothing grows by waiting, so there is no time-skipping exploit.
 - Chapters unlock in order. Buildings, upgrades and the Club Fund appear only after the chapter that unlocks them.
 - No month skipping, no passive income. Coins come from quizzes, evidence checks and reasoning.
 - Reasoning rewards depend on how well the player explains a decision, never on which option pays off. Outcomes are consequences only, and one risky bet pays off by luck on purpose.

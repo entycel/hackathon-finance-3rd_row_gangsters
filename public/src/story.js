@@ -9,7 +9,8 @@ window.CHAPTERS = [
 { id: 'c1', area: 'Decisions under risk and uncertainty', title: 'Hail on the horizon',
   unlock: { b: ['house'] },
   steps: [
-    { k: 'say', who: 'narr', t: `You and three friends inherit a small farm and a shared jar of 100 coins. You call yourselves the FarmFolio Club. The plan: grow the farm into a town, then a city, and decide every big money question together.` },
+    { k: 'say', who: 'narr', t: `You and three friends inherit a small farm and a shared jar of 100 coins. You call yourselves the FarmFolio Club. The plan: grow the farm into a village farm, then a grand farm, and decide every big money question together.` },
+    { k: 'say', who: 'dana', t: `Every right answer fills our watering can 💧. Spend water in the Farm tab: plant a crop, water it, harvest it, then sell at the barn. Nothing grows by waiting. It grows when we learn.` },
     { k: 'say', who: 'maya', t: `I'll be treasurer. Every coin we lose is a coin we can't use to build.` },
     { k: 'say', who: 'dana', t: `The forecast says a 30% chance of hail this week. That is a number we can work with.` },
     { k: 'lesson', title: 'Risk or uncertainty?', t: `<b>Risk</b> means you know the possible outcomes and roughly how likely each is, like a 30% hail forecast. <b>Uncertainty</b> means you do not know the odds, like a brand-new product with no history. Real investing mixes both.<br><br><b>Expected value</b> multiplies each outcome by its chance. Example (invented): hail would ruin 100 coins of crops, with a 30% chance. Expected loss: 0.3 × 100 = 30 coins.<br><br>Higher possible return usually comes with higher risk. A good decision can still end badly, and a bad one can end well. Judge the decision, not only the result.` },
@@ -33,7 +34,7 @@ window.CHAPTERS = [
       { l: `Keep it all as cash`, coins: 0, flag: { cash: 1 }, out: `Cash is safe from loss but not from inflation. Prices just rose 8%, so everything you build now costs more.` } ] }
   ] },
 { id: 'c3', area: 'Cognitive bias: overconfidence', title: `Sam's sure thing`,
-  unlock: { f: ['upgrade'] },
+  unlock: { f: ['upgrade'], b: ['coop'], c: ['corn'] },
   steps: [
     { k: 'say', who: 'sam', t: `I called the weather right every time. I'm 95% sure the grain price jumps next week. Put 60 coins on it.` },
     { k: 'say', who: 'dana', t: `Sam has been right 5 times out of 10 so far. I counted.` },
@@ -58,8 +59,8 @@ window.CHAPTERS = [
       { l: `Check the germination rate first`, coins: 0, flag: { checked: 1 }, out: `Dana checks the seed data. Average seeds at an average price. You buy normal seeds elsewhere at the normal price.` },
       { l: `Ignore it`, coins: 0, out: `Nothing lost, nothing learned. Leo sulks a little.` } ] }
   ] },
-{ id: 'c5', area: 'Hypotheses and evidence', title: 'The influencer with a hot token', req: { stage: 1, t: 'Grow your farm into a Town (population 12) before the Valley Fair.' },
-  unlock: { b: ['library'] },
+{ id: 'c5', area: 'Hypotheses and evidence', title: 'The influencer with a hot token', req: { stage: 1, t: 'Grow your homestead into a Village farm (population 12) before the Valley Fair.' },
+  unlock: { b: ['library', 'cowpen'] },
   steps: [
     { k: 'say', who: 'narr', t: `Valley Fair week. Kai, a lifestyle influencer with 900,000 followers (fictional), posts a video about a new token called PumpGrain.` },
     { k: 'say', who: 'kai', t: `I turned 100 coins into 1,000 in ONE week with PumpGrain! 🚀 Only 24 hours left to get in. Don't be the one who missed it. Not financial advice 😉 (#sponsored, in tiny text)` },
@@ -88,7 +89,7 @@ window.CHAPTERS = [
       { l: `Reject it and report the video`, coins: 0, flag: { pump: 'reject' }, out: `Valley Finance Office logs your report. The club agrees: no evidence, no investment.` }] }
   ] },
 { id: 'c6', area: 'Confirmation bias and borrowing', title: 'The pump breaks',
-  unlock: { f: ['loans'] }, infl: 0.08,
+  unlock: { f: ['loans'], b: ['sheep'] }, infl: 0.08,
   steps: [
     { k: 'say', who: 'kai', t: `PumpGrain 2.0 is here! 🚀 Recover your losses fast! Early believers only!` },
     { k: 'say', who: 'leo', t: `I only read the posts that say it will bounce back. The doubters are just jealous.` },
@@ -110,7 +111,7 @@ window.CHAPTERS = [
 { id: 'c7', area: 'Group decisions, groupthink and diversification', title: 'The unanimous vote',
   unlock: { b: ['square', 'bank'] },
   steps: [
-    { k: 'say', who: 'sam', t: `Club vote: put ALL our spare coins into the Valley Tower Fund. It's the city's future.` },
+    { k: 'say', who: 'sam', t: `Club vote: put ALL our spare coins into the Valley Silo Fund. It's the farm's future.` },
     { k: 'say', who: 'leo', t: `Yes! Obviously yes.` },
     { k: 'say', who: 'maya', t: `...Fine.` },
     { k: 'say', who: 'dana', t: `I have doubts, but I'll go along. Nobody else is worried.` },
@@ -119,14 +120,14 @@ window.CHAPTERS = [
     { k: 'quiz', q: `Which is a groupthink fix?`, o: [`Naming a devil's advocate`, `Voting faster`, `Silencing doubters`], a: 0, why: `Someone must be responsible for arguing the other side.`, adv: `Town Square tip: let each member vote in writing before anyone speaks.` },
     { k: 'quiz', q: `What does diversification do?`, o: [`Guarantees a profit`, `Reduces the damage if one holding fails`, `Removes all risk`], a: 1, why: `It limits the damage of one failure. It cannot remove risk.` },
     { k: 'choice', q: `How does the club use its coins?`, why: { q: `Explain your reasoning. Which statement best supports your choice?`, o: [{ l: `I considered what happens if one holding fails and heard the doubters before voting.`, s: 2 }, { l: `The club wants it, so I'll go with it.`, s: 1 }, { l: `Nobody objected, so it must be fine.`, s: 0 }], fb: `Strong reasoning tests what could go wrong and invites dissent.` }, opts: [
-      { l: `All-in on the Tower Fund (80 coins)`, req: (S) => S.coins >= 80, reqT: `Needs 80 coins`, coins: -55, flag: { tower: 'all' }, out: `The single fund stumbles. You recover 25 of 80 coins. Everyone agreed, and everyone lost.` },
+      { l: `All-in on the Silo Fund (80 coins)`, req: (S) => S.coins >= 80, reqT: `Needs 80 coins`, coins: -55, flag: { tower: 'all' }, out: `The single fund stumbles. You recover 25 of 80 coins. Everyone agreed, and everyone lost.` },
       { l: `Diversify: split 60 coins across 4 different things`, req: (S) => S.coins >= 60, reqT: `Needs 60 coins`, coins: 0, flag: { tower: 'div' }, out: `One part falls, two rise slightly, one stays flat. No jackpot, no disaster: you end where you started.` },
       { l: `Hold a written vote and a devil's advocate round first`, coins: 0, flag: { tower: 'wait' }, out: `Dana presents the case against, Sam the case for. The club agrees to diversify when it can.` }] }
   ] },
-{ id: 'c8', area: 'Scams and the final test', title: 'The guaranteed message', req: { stage: 2, t: 'Grow your town into a City (population 24) before the final test.' },
+{ id: 'c8', area: 'Scams and the final test', title: 'The guaranteed message', req: { stage: 2, t: 'Grow your village into a Grand farm (population 24) before the final test.' },
   unlock: { b: ['tower'] },
   steps: [
-    { k: 'say', who: 'narr', t: `City hall opens. A direct message arrives for the whole club.` },
+    { k: 'say', who: 'narr', t: `The grand farm's hall opens. A direct message arrives for the whole club.` },
     { k: 'say', who: 'dm', t: `GUARANTEED 20% return EVERY WEEK. Limited spots! Send 50 coins to unlock withdrawals. Keep this private.` },
     { k: 'lesson', title: 'Scams and too-good-to-be-true offers', t: `Scam red flags: <b>guaranteed returns</b> (real investments carry risk), <b>urgency</b>, <b>secrecy</b>, <b>pay-to-withdraw fees</b>, unsolicited contact, and impersonation of officials or famous people.<br><br>Do the math: 20% a week would turn 100 coins into more than 1,000,000 in one year. Nobody can promise that.<br><br>Check the firm with your national regulator, search its name with "scam", and ask someone you trust. In real life, report scams to your bank and your national authority.` },
     { k: 'pick', q: `Which parts of the message are red flags? Select all that apply.`, o: [

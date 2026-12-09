@@ -11,6 +11,7 @@
 <header class="top">
   <div class="brand">🌾 FarmFolio <small id="stage"></small></div>
   <div class="stats">
+    <span class="pill" title="Water: earned by learning, spent on crops and animals">💧 <b id="water">0</b></span>
     <span class="pill coin" title="Coins: spend them on buildings">🪙 <b id="coins">0</b></span>
     <span class="pill" title="XP: your learning progress">⭐ <b id="xp">0</b></span>
     <span class="pill" title="Club trust">🤝 <b id="trust">50</b></span>
@@ -19,12 +20,13 @@
 </header>
 <main>
   <section id="tab-story" class="tab"></section>
-  <section id="tab-city" class="tab">
+  <section id="tab-farm" class="tab">
     <div class="cityrow">
       <div class="canvaswrap"><canvas id="c" width="720" height="380"></canvas><div id="tip" class="tip"></div></div>
       <aside>
-        <div class="card"><h3>Your valley</h3><div id="valley"></div></div>
+        <div class="card"><h3>Your farm</h3><div id="valley"></div></div>
         <div id="insp"></div>
+        <div class="card"><h3>Barn &amp; market</h3><div id="inv"></div></div>
         <div class="card"><h3>Build</h3><div id="palette"></div></div>
       </aside>
     </div>

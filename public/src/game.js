@@ -8,29 +8,37 @@ const CH = CHAPTERS;
 
 // ---- Buildings: only unlocked ones are ever shown ----
 const B = {
-  field:   { name: 'Crop field',  icon: '🌾', cost: 30,  pop: 0, qb: 1, col: '#d9b84a', draw: 'field',    info: '+1 coin per first-try correct answer.' },
+  field:   { name: 'Crop plot',   icon: '🌾', cost: 30,  pop: 0, qb: 1, col: '#d9b84a', draw: 'field',    info: 'Plant, water, harvest. +1 coin per first-try answer.' },
   house:   { name: 'House',       icon: '🏠', cost: 40,  pop: 4, qb: 0, col: '#e8795a', draw: 'house',    info: 'Adds 4 people (6 and 8 when upgraded).' },
   barn:    { name: 'Emergency barn', icon: '🛖', cost: 60, pop: 0, qb: 0, col: '#b5523b', draw: 'house',   info: 'Halves coin losses from setbacks like repairs.' },
-  shop:    { name: 'Shop',        icon: '🏪', cost: 90,  pop: 0, qb: 2, col: '#4aa3df', draw: 'shop',     info: '+2 coins per first-try correct answer.' },
+  shop:    { name: 'Farm shop',   icon: '🏪', cost: 90,  pop: 0, qb: 2, col: '#4aa3df', draw: 'shop',     info: '+2 coins per first-try answer. +10% on goods sold.' },
+  coop:    { name: 'Chicken coop', icon: '🐔', cost: 80, pop: 0, qb: 0, col: '#c99a5c', draw: 'coop',     info: 'Feed chickens to collect eggs.' },
+  cowpen:  { name: 'Cow pen',     icon: '🐄', cost: 150, pop: 0, qb: 0, col: '#c99a5c', draw: 'cow',      info: 'Feed cows to collect milk.' },
+  sheep:   { name: 'Sheep pen',   icon: '🐑', cost: 120, pop: 0, qb: 0, col: '#c99a5c', draw: 'sheep',    info: 'Feed sheep corn to collect wool.' },
   library: { name: 'Research library', icon: '📚', cost: 120, pop: 0, qb: 0, col: '#6b8fd6', draw: 'bank', info: '+3 coins per evidence card you open.' },
-  square:  { name: 'Town square', icon: '🌳', cost: 100, pop: 0, qb: 0, col: '#4caf50', draw: 'park',     info: 'Shows devil\'s-advocate tips in group decisions.' },
+  square:  { name: 'Village green', icon: '🌳', cost: 100, pop: 0, qb: 0, col: '#4caf50', draw: 'park',     info: 'Shows devil\'s-advocate tips in group decisions.' },
   bank:    { name: 'Club bank',   icon: '🏦', cost: 150, pop: 0, qb: 0, col: '#cfd8dc', draw: 'bank',     info: '+2% savings interest per chapter.' },
-  tower:   { name: 'City tower',  icon: '🏢', cost: 300, pop: 0, qb: 0, col: '#7e57c2', draw: 'tower',    info: 'A landmark for your city.' }
+  tower:   { name: 'Grand silo',  icon: '🏗️', cost: 300, pop: 0, qb: 0, col: '#7e57c2', draw: 'tower',    info: 'A landmark for your grand farm.' }
 };
-const STAGES = ['Farm', 'Town', 'City'], STAGE_POP = [0, 12, 24];
+const STAGES = ['Homestead', 'Village farm', 'Grand farm'], STAGE_POP = [0, 12, 24];
+// Farm loop: water (earned only by learning) grows crops, crops and feed make animal goods, goods sell at the barn.
+const CROPS = { wheat: { n: 'Wheat', icon: '🌾', seed: 6, need: 2, out: 'wheat' }, corn: { n: 'Corn', icon: '🌽', seed: 10, need: 3, out: 'corn' } };
+const GOODS = { wheat: { n: 'Wheat', icon: '🌾', price: 12 }, corn: { n: 'Corn', icon: '🌽', price: 22 }, egg: { n: 'Eggs', icon: '🥚', price: 16 }, milk: { n: 'Milk', icon: '🥛', price: 34 }, wool: { n: 'Wool', icon: '🧶', price: 48 } };
+const ANI = { coop: { feed: { wheat: 1 }, water: 1, out: 'egg' }, cowpen: { feed: { wheat: 2 }, water: 2, out: 'milk' }, sheep: { feed: { corn: 1 }, water: 2, out: 'wool' } };
 const RANKS = ['Seedling', 'Sprout', 'Sapling', 'Analyst', 'Treasurer', 'Skeptic', 'Strategist', 'Club Elder'];
 const FUND_NAMES = { fund: 'Club Fund', loans: 'loans', upgrade: 'upgrades' };
 
 // ---- State ----
 function fresh() {
   const g = Array.from({ length: N }, () => Array(N).fill(null));
-  g[3][3] = { t: 'house', l: 1 }; g[4][3] = { t: 'field', l: 1 }; g[3][4] = { t: 'field', l: 1 };
-  return { coins: 100, xp: 0, trust: 50, ev: 0, infl: 1, save: 0, debt: 0, grid: g, ch: 0, st: 0, fl: {}, done: {}, tries: {},
-    unl: { b: { field: 1 }, f: {} }, news: {}, sum: null, sub: null, insp: null, tab: 'story', sel: 'field', seen: {} };
+  g[3][3] = { t: 'house', l: 1 }; g[4][3] = { t: 'field', l: 1, crop: null, g: 0 }; g[3][4] = { t: 'field', l: 1, crop: null, g: 0 };
+  return { water: 4, inv: {}, coins: 100, xp: 0, trust: 50, ev: 0, infl: 1, save: 0, debt: 0, grid: g, ch: 0, st: 0, fl: {}, done: {}, tries: {},
+    unl: { b: { field: 1 }, f: {}, c: { wheat: 1 } }, news: {}, sum: null, sub: null, insp: null, tab: 'story', sel: 'field', seen: {} };
 }
 let S;
 try { S = JSON.parse(localStorage.getItem(KEY)); } catch (e) { S = null; }
 if (!S || !S.grid) S = fresh();
+{ const D = fresh(); for (const k in D) if (S[k] === undefined) S[k] = D[k]; S.unl.c = S.unl.c || { wheat: 1 }; if (S.tab === 'city') S.tab = 'farm'; }
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
 
 // ---- Derived ----
@@ -52,12 +60,12 @@ function gain(c, x) { S.coins += c; S.xp += x; }
 function nextStep() {
   S.sub = null; S.st++;
   if (S.st >= CH[S.ch].steps.length) finishChapter();
-  save(); paintBg(); addEventListener('resize', paintBg);
-render();
+  save(); render();
 }
 function finishChapter() {
   const ch = CH[S.ch], items = [];
-  gain(30, 25); items.push('+30 coins and +25 XP for finishing the chapter');
+  gain(30, 25); S.water += 4; items.push('+30 coins, +25 XP and +4 💧 for finishing the chapter');
+  (ch.unlock.c || []).forEach((k) => { S.unl.c[k] = 1; items.push(`New crop: ${CROPS[k].icon} ${CROPS[k].n}`); });
   (ch.unlock.b || []).forEach((k) => { S.unl.b[k] = 1; items.push(`New building: ${B[k].icon} ${B[k].name}`); });
   (ch.unlock.f || []).forEach((k) => { S.unl.f[k] = 1; items.push(`New feature: ${FUND_NAMES[k]}`); });
   if (S.save > 0) { const r = 0.04 + 0.02 * Math.min(3, count('bank')), g = Math.round(S.save * r); S.save += g; items.push(`Club Savings earned ${fmt(g)} coins (${Math.round(r * 100)}%)`); }
@@ -67,7 +75,7 @@ function finishChapter() {
 }
 function qReward(id, ok1, ok2) { // first-try vs retry; building perks add to first-try only
   const first = !(S.tries[id] > 1);
-  if (!S.done[id]) { S.done[id] = 1; const c = first ? ok1 + qBonus() : ok2, x = first ? 10 : 5; gain(c, x); toast(`+${c} coins, +${x} XP`); }
+  if (!S.done[id]) { S.done[id] = 1; const c = first ? ok1 + qBonus() : ok2, x = first ? 10 : 5; gain(c, x); const w = first ? 2 : 1; S.water += w; toast(`+${c} coins, +${x} XP, +${w} 💧`); }
 }
 const avatar = (w) => { const [e, n] = WHO[w] || WHO.narr; return `<div class="av">${e}</div><div class="bub"><b>${n}</b>`; };
 const stepId = (i) => `${CH[S.ch].id}.s${i}`;
@@ -82,20 +90,20 @@ function renderStory() {
   if (S.ch >= CH.length) {
     const sc = S.fl;
     el.innerHTML = `${dots}<div class="card"><h3>📜 The FarmFolio charter</h3>
-      <p>Your club grew a farm into a ${STAGES[stage()].toLowerCase()} by choosing evidence over hype. Habits you practised:</p>
+      <p>Your club grew a small farm into a ${STAGES[stage()].toLowerCase()} by choosing evidence over hype. Habits you practised:</p>
       <ul><li>Ask who is speaking and what they gain.</li><li>Look for evidence that could prove the claim wrong.</li><li>Write opinions down before the group talks.</li><li>Only risk what you can afford to lose.</li><li>No honest investment guarantees a return.</li></ul>
       <div class="row"><span>Reasoning score</span><b>${S.ev} / ${CH.length * 2}</b></div>
       <div class="row"><span>Club trust</span><b>${S.trust}</b></div>
       <div class="row"><span>Net worth</span><b>${fmt(netWorth())} coins</b></div>
-      <p class="small">Your reasoning score counts how well you explained your decisions. It does not depend on whether a bet paid off. You can keep building your ${STAGES[stage()].toLowerCase()} in the City tab. All people, products and prices in this game are fictional.</p></div>` + libraryHtml();
+      <p class="small">Your reasoning score counts how well you explained your decisions. It does not depend on whether a bet paid off. You can keep building your ${STAGES[stage()].toLowerCase()} in the Farm tab. All people, products and prices in this game are fictional.</p></div>` + libraryHtml();
     return;
   }
   const ch = CH[S.ch], step = ch.steps[S.st];
   const head = `${dots}<div class="chap"><span class="mod">Chapter ${S.ch + 1} of ${CH.length} · ${ch.area}</span><h2>${ch.title}</h2></div>`;
   if (S.st === 0 && ch.req && stage() < ch.req.stage) {
     const need = STAGE_POP[ch.req.stage];
-    el.innerHTML = head + `<div class="card"><h3>🏗️ Grow your valley first</h3><p>${ch.req.t}</p><div class="bar2"><i style="width:${Math.min(100, pop() / need * 100)}%"></i></div><p class="small">Population ${pop()} of ${need}. Houses add people. Earn coins from lessons and quizzes, then build.</p><button class="btn blue" id="tc">Go to the City</button></div>` + libraryHtml();
-    $('#tc').onclick = () => tab('city'); return;
+    el.innerHTML = head + `<div class="card"><h3>🏗️ Grow your farm first</h3><p>${ch.req.t}</p><div class="bar2"><i style="width:${Math.min(100, pop() / need * 100)}%"></i></div><p class="small">Population ${pop()} of ${need}. Houses add people. Earn coins from lessons, quizzes and your harvest, then build.</p><button class="btn blue" id="tc">Go to the Farm</button></div>` + libraryHtml();
+    $('#tc').onclick = () => tab('farm'); return;
   }
   const body = $('#tab-story');
   body.innerHTML = head + '<div id="step"></div>' + libraryHtml();
@@ -130,7 +138,7 @@ function renderStory() {
     const upd = () => { $('#fb').textContent = `${opened()} of ${step.need} needed opened. Each new card earns coins and XP.`; if (opened() >= step.need && !$('#nx')) cont(); };
     el2.querySelectorAll('.evc').forEach((b) => (b.onclick = () => {
       const i = +b.dataset.c; if (S.done[id + '.' + i]) return; S.done[id + '.' + i] = 1;
-      const c = 6 + 3 * count('library'); gain(c, 5); toast(`+${c} coins, +5 XP for checking evidence`); b.classList.add('open'); b.querySelector('div').textContent = step.cards[i].t; save(); renderTop(); upd();
+      const c = 6 + 3 * count('library'); gain(c, 5); S.water += 1; toast(`+${c} coins, +5 XP, +1 💧 for checking evidence`); b.classList.add('open'); b.querySelector('div').textContent = step.cards[i].t; save(); renderTop(); upd();
     }));
     upd();
   } else if (step.k === 'choice') renderChoice(el2, step, cont);
@@ -138,7 +146,7 @@ function renderStory() {
 
 function renderChoice(el, step, cont) {
   const sub = S.sub;
-  const adv = step.why && count('square') ? `<div class="note">🌳 Town square tip: ask yourself what evidence would change your mind.</div>` : '';
+  const adv = step.why && count('square') ? `<div class="note">🌳 Village green tip: ask yourself what evidence would change your mind.</div>` : '';
   if (!sub) {
     el.innerHTML = `<div class="card"><div class="mod">Club decision</div><h3>${step.q}</h3><p class="small">You earn reasoning rewards for how you explain your choice, not for how it turns out.</p>` + step.opts.map((o, i) => { const bad = o.req && !o.req(S); return `<button class="opt" data-o="${i}" ${bad ? 'disabled' : ''}>${o.l}${bad ? ` <small>(${o.reqT})</small>` : ''}</button>`; }).join('') + '</div>';
     el.querySelectorAll('.opt').forEach((b) => (b.onclick = () => { S.sub = { i: +b.dataset.o }; save(); render(); })); return;
@@ -158,10 +166,9 @@ function applyChoice(step, o, r) {
   Object.assign(S.fl, o.flag || {});
   if (o.build) autoBuild(o.build);
   const rc = [0, 6, 15][r.s], rx = [0, 6, 15][r.s];
-  gain(rc, rx); S.ev += r.s; S.trust = Math.max(0, Math.min(100, S.trust + (r.s - 1) * 4));
+  gain(rc, rx); S.water += [0, 1, 3][r.s]; S.ev += r.s; S.trust = Math.max(0, Math.min(100, S.trust + (r.s - 1) * 4));
   S.sub = { i: step.opts.indexOf(o), done: 1, s: r.s, c: rc, x: rx };
-  save(); paintBg(); addEventListener('resize', paintBg);
-render();
+  save(); render();
 }
 function autoBuild(t) { for (const [x, y] of [[4, 4], [2, 3], [3, 2], [5, 3], [3, 5], [2, 2], [5, 5], [1, 3]]) if (!S.grid[y][x]) { S.grid[y][x] = { t, l: 1 }; return; } }
 function libraryHtml() {
@@ -202,8 +209,7 @@ function renderNews() {
   document.querySelectorAll('#tab-news .opt').forEach((b) => (b.onclick = () => {
     const n = NEWS.find((x) => x.id === b.dataset.n), i = +b.dataset.o;
     if (i !== n.a) { b.classList.add('no'); toast('Not quite. Check the evidence and try again.'); return; }
-    S.news[n.id] = 1; gain(5, 5); toast('+5 coins, +5 XP'); save(); paintBg(); addEventListener('resize', paintBg);
-render();
+    S.news[n.id] = 1; gain(5, 5); S.water += 1; toast('+5 coins, +5 XP, +1 💧'); save(); render();
   }));
 }
 
@@ -212,28 +218,53 @@ function place(x, y) {
   const c = S.grid[y][x];
   if (c) { S.insp = [x, y]; render(); return; }
   S.insp = null; const t = S.sel;
-  if (!B[t] || !S.unl.b[t]) return paintBg(); addEventListener('resize', paintBg);
-render();
+  if (!B[t] || !S.unl.b[t]) return render();
   const p = cost(t); if (S.coins < p) return toast(`Needs ${fmt(p)} coins. Earn more from lessons and evidence.`);
   S.coins -= p; S.grid[y][x] = { t, l: 1 };
   const st = stage(); if (st && !S.seen[st]) { S.seen[st] = 1; toast(`🎉 Your farm is now a ${STAGES[st]}!`); }
-  save(); paintBg(); addEventListener('resize', paintBg);
-render();
+  save(); render();
+}
+const priceOf = (k) => Math.round(GOODS[k].price * (1 + 0.1 * Math.min(3, count('shop'))));
+function plantAt(x, y, k) { const c = S.grid[y][x], p = CROPS[k].seed; if (!c || c.crop) return; if (S.coins < p) return toast(`Seeds cost ${p} coins.`); S.coins -= p; c.crop = k; c.g = 0; save(); render(); }
+function waterAt(x, y) { const c = S.grid[y][x]; if (!c || !c.crop) return; if (S.water < 1) return toast('Out of water. Learn something to earn more 💧.'); S.water--; c.g++; save(); render(); }
+function harvestAt(x, y) { const c = S.grid[y][x], d = CROPS[c.crop]; S.inv[d.out] = (S.inv[d.out] || 0) + c.l; toast(`Harvested ${c.l} ${d.n} ${d.icon}`); c.crop = null; c.g = 0; save(); render(); }
+function feedAt(x, y) {
+  const c = S.grid[y][x], a = ANI[c.t];
+  for (const [k, n] of Object.entries(a.feed)) if ((S.inv[k] || 0) < n) return toast(`Needs ${n} ${GOODS[k].n}. Grow some first.`);
+  if (S.water < a.water) return toast('Out of water. Learn something to earn more 💧.');
+  for (const [k, n] of Object.entries(a.feed)) S.inv[k] -= n; S.water -= a.water; S.inv[a.out] = (S.inv[a.out] || 0) + c.l; toast(`Collected ${c.l} ${GOODS[a.out].n} ${GOODS[a.out].icon}`); save(); render();
+}
+function sell(k) { const n = S.inv[k] || 0; if (!n) return; const v = n * priceOf(k); S.coins += v; S.inv[k] = 0; toast(`Sold ${n} ${GOODS[k].n} for ${v} coins`); save(); render(); }
+function renderInv() {
+  const items = Object.entries(S.inv).filter(([, n]) => n > 0);
+  $('#inv').innerHTML = items.length ? items.map(([k, n]) => `<div class="row"><span>${GOODS[k].icon} ${GOODS[k].n} × ${n}</span><button class="btn ghost" data-s="${k}">Sell · ${n * priceOf(k)}</button></div>`).join('') + `<p class="small">Feed animals with grain before selling it. Prices are fixed. Goods are limited by the water you earn from learning.</p>` : `<p class="small">Nothing stored yet. Plant a crop, water it with 💧 from lessons, then harvest.</p>`;
+  $('#inv').querySelectorAll('[data-s]').forEach((b) => (b.onclick = () => sell(b.dataset.s)));
 }
 function upgradeAt(x, y) {
   const c = S.grid[y][x]; if (!c || c.l >= 3) return;
   if (c.l >= 2 && level() < 3) return toast('Level 3 needs player level 3. Earn XP from lessons.');
   const p = cost(c.t, c.l); if (S.coins < p) return toast(`Needs ${fmt(p)} coins.`);
-  S.coins -= p; c.l++; save(); paintBg(); addEventListener('resize', paintBg);
-render();
+  S.coins -= p; c.l++; save(); render();
 }
 function demolishAt(x, y) { const c = S.grid[y][x]; if (!c) return; S.coins += Math.round(cost(c.t, c.l) * 0.5); S.grid[y][x] = null; S.insp = null; save(); render(); }
 function renderInsp() {
   const el = $('#insp'), q = S.insp, c = q && S.grid[q[1]][q[0]];
   if (!c) { el.innerHTML = ''; S.insp = null; return; }
   const d = B[c.t], up = S.unl.f.upgrade, max = c.l >= 3, p = cost(c.t, c.l);
-  el.innerHTML = `<div class="card"><h3>${d.icon} ${d.name}</h3><div class="note" style="text-align:center;font-weight:800">Level ${c.l}${max ? ' (highest)' : ` → ${c.l + 1}`}</div><p class="small" style="margin-top:0">${d.info}</p>` +
+  let work = '';
+  if (c.t === 'field') {
+    const def = CROPS[c.crop];
+    work = !c.crop ? Object.entries(CROPS).filter(([k]) => S.unl.c[k]).map(([k, o]) => `<button class="btn big" data-plant="${k}" style="margin-bottom:8px">${o.icon} Plant ${o.n} · ${o.seed} coins</button><p class="small" style="margin:-4px 0 8px">Needs ${o.need} 💧 to grow. Sells for ${priceOf(o.out)} each.</p>`).join('')
+      : c.g < def.need ? `<div class="bar2"><i style="width:${c.g / def.need * 100}%"></i></div><button class="btn blue big" id="wt" style="margin:8px 0">Water · 1 💧 (${c.g}/${def.need})</button>`
+      : `<button class="btn big" id="hv" style="margin:8px 0">${def.icon} Harvest · +${c.l} ${def.n}</button>`;
+  } else if (ANI[c.t]) {
+    const a = ANI[c.t], feed = Object.entries(a.feed).map(([k, n]) => `${n} ${GOODS[k].icon}`).join(' + ');
+    work = `<button class="btn big" id="fd" style="margin:8px 0">Feed · ${feed} + ${a.water} 💧 → +${c.l} ${GOODS[a.out].icon}</button>`;
+  }
+  el.innerHTML = `<div class="card"><h3>${d.icon} ${d.name}</h3>${work}<div class="note" style="text-align:center;font-weight:800">Level ${c.l}${max ? ' (highest)' : ` → ${c.l + 1}`}</div><p class="small" style="margin-top:0">${d.info}</p>` +
     (up ? `<button class="btn big" id="ug" ${max ? 'disabled' : ''}>${max ? 'Fully upgraded' : `Upgrade · ${fmt(p)} coins`}</button><button class="btn ghost big" id="dm" style="margin-top:8px">Demolish · refund ${fmt(cost(c.t, c.l) * 0.5)}</button>` : '<p class="small">Upgrades unlock later in the story.</p>') + '</div>';
+  el.querySelectorAll('[data-plant]').forEach((b) => (b.onclick = () => plantAt(q[0], q[1], b.dataset.plant)));
+  if ($('#wt')) $('#wt').onclick = () => waterAt(q[0], q[1]); if ($('#hv')) $('#hv').onclick = () => harvestAt(q[0], q[1]); if ($('#fd')) $('#fd').onclick = () => feedAt(q[0], q[1]);
   if (up) { $('#ug').onclick = () => upgradeAt(q[0], q[1]); $('#dm').onclick = () => demolishAt(q[0], q[1]); }
 }
 
@@ -280,16 +311,37 @@ function cottage(x, y, l, wall, roofCol, barn) {
   return r;
 }
 function field(x, y, l) {
-  const [sx, sy] = iso(x, y); poly([[sx, sy + 1], [sx + 29, sy + 16], [sx, sy + 31], [sx - 29, sy + 16]], '#6b4a2b'); poly([[sx, sy + 4], [sx + 25, sy + 16], [sx, sy + 28], [sx - 25, sy + 16]], '#7c5733');
+  const c = S.grid[y] && S.grid[y][x], [sx, sy] = iso(x, y), cr = c && c.crop, def = cr && CROPS[cr], p = def ? c.g / def.need : 0;
+  poly([[sx, sy + 1], [sx + 29, sy + 16], [sx, sy + 31], [sx - 29, sy + 16]], '#6b4a2b'); poly([[sx, sy + 4], [sx + 25, sy + 16], [sx, sy + 28], [sx - 25, sy + 16]], '#7c5733');
+  if (!def) { ctx.strokeStyle = '#8f6a40'; ctx.lineWidth = 2; for (let i = -2; i <= 2; i++) { ctx.beginPath(); ctx.moveTo(sx + i * 7 - 12, sy + 16 + i * 3.5 + 6); ctx.lineTo(sx + i * 7 + 12, sy + 16 + i * 3.5 - 6); ctx.stroke(); } return; }
   const n = 3 + l; for (let u = 0; u < n; u++) for (let v = 0; v < n; v++) {
-    const px = sx + (u - v) * (36 / n) * 0.7, py = sy + 8 + (u + v) * (18 / n) * 0.95 + 3; ctx.strokeStyle = '#c9a227'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(px, py + 3); ctx.lineTo(px, py - 9); ctx.stroke();
-    ctx.fillStyle = '#f0c93a'; ctx.beginPath(); ctx.ellipse(px, py - 10, 2, 4.5, 0, 0, 7); ctx.fill();
+    const px = sx + (u - v) * (36 / n) * 0.7, py = sy + 8 + (u + v) * (18 / n) * 0.95 + 3;
+    if (p >= 1) { const corn = cr === 'corn'; ctx.strokeStyle = corn ? '#5aa03a' : '#c9a227'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(px, py + 3); ctx.lineTo(px, py - (corn ? 14 : 9)); ctx.stroke(); ctx.fillStyle = corn ? '#f5d142' : '#f0c93a'; ctx.beginPath(); ctx.ellipse(px, py - (corn ? 9 : 10), corn ? 2.5 : 2, corn ? 4 : 4.5, 0, 0, 7); ctx.fill(); }
+    else { const h = p >= 0.5 ? 8 : 3; ctx.strokeStyle = '#4f9a2b'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(px, py + 3); ctx.lineTo(px, py + 3 - h); ctx.moveTo(px, py + 3 - h * .6); ctx.lineTo(px + 3, py + 3 - h * .9); ctx.moveTo(px, py + 3 - h * .5); ctx.lineTo(px - 3, py + 3 - h * .8); ctx.stroke(); }
   }
+  if (p >= 1) { ctx.fillStyle = '#fff6dc'; ctx.strokeStyle = '#e9b53b'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(sx, sy - 6, 11, 0, 7); ctx.fill(); ctx.stroke(); ctx.font = '13px sans-serif'; ctx.fillStyle = '#000'; ctx.fillText(def.icon, sx - 7, sy - 1); }
+}
+function fenceEdges(sx, sy, front) {
+  const P = [[sx, sy + 3], [sx + 27, sy + 16], [sx, sy + 29], [sx - 27, sy + 16]], idx = front ? [1, 2] : [3, 0];
+  ctx.strokeStyle = '#7a5230'; ctx.lineWidth = 2;
+  idx.forEach((i) => { const a = P[i], b = P[(i + 1) % 4]; ctx.beginPath(); ctx.moveTo(a[0], a[1] - 5); ctx.lineTo(b[0], b[1] - 5); ctx.moveTo(a[0], a[1] - 9); ctx.lineTo(b[0], b[1] - 9); ctx.stroke(); ctx.fillStyle = '#8a5f36'; [a, lerp(a, b, .5), b].forEach((q) => ctx.fillRect(q[0] - 1.5, q[1] - 11, 3, 12)); });
+}
+function chicken(x, y) { ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.ellipse(x, y, 5, 4, 0, 0, 7); ctx.fill(); ctx.beginPath(); ctx.arc(x + 4, y - 4, 2.6, 0, 7); ctx.fill(); ctx.fillStyle = '#d33'; ctx.fillRect(x + 3, y - 8, 2, 2); ctx.fillStyle = '#f5a623'; ctx.fillRect(x + 6, y - 4, 2, 1.5); }
+function cow(x, y) { ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.ellipse(x, y, 11, 6, 0, 0, 7); ctx.fill(); ctx.fillStyle = '#6b4a2b'; ctx.beginPath(); ctx.ellipse(x - 3, y - 1, 3, 2, 0, 0, 7); ctx.ellipse(x + 3, y + 2, 2.5, 2, 0, 0, 7); ctx.fill(); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(x + 11, y - 3, 4, 0, 7); ctx.fill(); ctx.fillStyle = '#f2b6b6'; ctx.fillRect(x + 12, y - 2, 4, 3); ctx.fillStyle = '#555'; [[-6, 5], [-2, 6], [4, 6], [8, 5]].forEach(([a, b]) => ctx.fillRect(x + a, y + b - 1, 2, 5)); }
+function sheepAt(x, y) { ctx.fillStyle = '#f4f1e8'; [[-5, 0], [0, -2], [5, 0], [0, 3], [-2, 1]].forEach(([a, b]) => { ctx.beginPath(); ctx.arc(x + a, y + b, 5, 0, 7); ctx.fill(); }); ctx.fillStyle = '#3d3a36'; ctx.beginPath(); ctx.arc(x + 9, y - 1, 3, 0, 7); ctx.fill(); ctx.fillRect(x - 4, y + 5, 2, 4); ctx.fillRect(x + 3, y + 5, 2, 4); }
+function pen(d, x, y, l) {
+  const [sx, sy] = iso(x, y); poly([[sx, sy + 2], [sx + 28, sy + 16], [sx, sy + 30], [sx - 28, sy + 16]], d === 'coop' ? '#e0c878' : '#8ccc55');
+  fenceEdges(sx, sy, false);
+  if (d === 'coop') { const r = box(x - 0.2, y - 0.2, 12, '#d6b27a', 0.45); roof(r, '#c4452d', 1.15, 9); }
+  const slots = [[sx - 4, sy + 20], [sx + 10, sy + 15], [sx - 14, sy + 14]];
+  for (let i = 0; i < Math.min(3, l); i++) { const [ax, ay] = slots[i]; if (d === 'coop') chicken(ax, ay); else if (d === 'cow') cow(ax - 2, ay - 2); else sheepAt(ax, ay - 2); }
+  fenceEdges(sx, sy, true);
 }
 function drawBuilding(t, x, y, l) {
   const [sx, sy] = iso(x, y), d = B[t].draw;
   ctx.fillStyle = '#0003'; ctx.beginPath(); ctx.ellipse(sx, sy + 20, 26, 11, 0, 0, 7); ctx.fill();
   if (d === 'field') return field(x, y, l);
+  if (d === 'coop' || d === 'cow' || d === 'sheep') return pen(d, x, y, l);
   if (t === 'house') cottage(x, y, l, '#f1e4c6', '#c4452d');
   else if (t === 'barn') cottage(x, y, l, '#b5382a', '#6e2a1f', true);
   else if (d === 'park') {
@@ -306,9 +358,9 @@ function drawBuilding(t, x, y, l) {
     poly([[r.d[0] - 3, r.d[1] + 1], [r.c[0], r.c[1] + 3], [r.b[0] + 3, r.b[1] + 1], [r.a[0], r.a[1] - 3]], lib ? '#3f6fb5' : '#8a7a4a');
     ctx.fillStyle = lib ? '#ffd966' : '#ffcf40'; ctx.beginPath(); ctx.arc(r.top[0], r.top[1] + 1, 4, 0, 7); ctx.fill();
   } else if (d === 'tower') {
-    const r = box(x, y, 66 + (l - 1) * 8, '#5a6f9a', 0.6); ctx.fillStyle = '#ffe9a0';
-    for (let i = 0; i < 6; i++) { ctx.fillRect(r.d[0] + 5, r.d[1] + 7 + i * 10, 5, 5); ctx.fillRect(r.c[0] + 4, r.c[1] + 7 + i * 10, 5, 5); }
-    ctx.strokeStyle = '#ccc'; ctx.beginPath(); ctx.moveTo(r.top[0], r.top[1]); ctx.lineTo(r.top[0], r.top[1] - 14); ctx.stroke();
+    const h = 58 + (l - 1) * 8, by = sy + 16; ctx.fillStyle = '#d9d3c3'; ctx.fillRect(sx - 13, by - h, 26, h); ctx.fillStyle = '#b9b3a0'; ctx.fillRect(sx + 3, by - h, 10, h);
+    ctx.fillStyle = '#c9c2ae'; ctx.beginPath(); ctx.ellipse(sx, by, 13, 6, 0, 0, 7); ctx.fill(); ctx.strokeStyle = '#9d977f'; ctx.lineWidth = 1.5; for (let i = 1; i < 5; i++) { ctx.beginPath(); ctx.moveTo(sx - 13, by - i * h / 5); ctx.lineTo(sx + 13, by - i * h / 5); ctx.stroke(); }
+    ctx.fillStyle = '#b5382a'; ctx.beginPath(); ctx.ellipse(sx, by - h, 13, 6, 0, 0, 7); ctx.fill(); ctx.beginPath(); ctx.moveTo(sx - 13, by - h); ctx.quadraticCurveTo(sx, by - h - 26, sx + 13, by - h); ctx.fill();
   }
   if (l > 1 && d !== 'field') { ctx.fillStyle = '#ffc800'; ctx.strokeStyle = '#7a5200'; ctx.font = 'bold 12px sans-serif'; const tx = sx - 10, ty = sy - (B[t].draw === 'tower' ? 82 : 44); ctx.strokeText('★'.repeat(l - 1), tx, ty); ctx.fillText('★'.repeat(l - 1), tx, ty); }
 }
@@ -352,22 +404,23 @@ cv.onmousemove = (e) => { hov = tileAt(e); const c = hov && S.grid[hov[1]][hov[0
 cv.onmouseleave = () => { hov = null; draw(); };
 cv.onclick = (e) => { const t = tileAt(e); if (t) place(t[0], t[1]); };
 
-function renderCity() {
+function renderFarm() {
   const st = stage(), next = STAGE_POP[st + 1];
-  $('#valley').innerHTML = `<b>${STAGES[st]}</b> · population ${pop()}` + (next ? `<div class="bar2" style="margin:6px 0"><i style="width:${pop() / next * 100}%"></i></div><div class="small">Reach ${next} people for the next stage. Build houses.</div>` : '<div class="small">Your farm has grown into a city.</div>') +
-    `<div class="small">Coins come from lessons, evidence and reasoning. Buildings give perks, not passive income. Tap a building to inspect it.</div>`;
+  $('#valley').innerHTML = `<b>${STAGES[st]}</b> · population ${pop()}` + (next ? `<div class="bar2" style="margin:6px 0"><i style="width:${pop() / next * 100}%"></i></div><div class="small">Reach ${next} people for the next stage. Build houses.</div>` : '<div class="small">Your homestead has grown into a grand farm.</div>') +
+    `<div class="small">Learning earns 💧 water and coins. Tap a plot or animal pen to plant, water, feed and harvest. Nothing grows by waiting.</div>`;
   if (!B[S.sel] || !S.unl.b[S.sel]) S.sel = 'field';
   $('#palette').innerHTML = Object.entries(B).filter(([k]) => S.unl.b[k]).map(([k, d]) => `<button class="bld ${S.sel === k ? 'sel' : ''}" data-k="${k}"><b>${d.icon} ${d.name}</b>🪙 ${fmt(cost(k))}<br><small>${d.info}</small></button>`).join('');
-  $('#palette').querySelectorAll('[data-k]').forEach((b) => (b.onclick = () => { S.sel = b.dataset.k; S.insp = null; renderCity(); renderInsp(); draw(); }));
-  renderInsp();
+  $('#palette').querySelectorAll('[data-k]').forEach((b) => (b.onclick = () => { S.sel = b.dataset.k; S.insp = null; renderFarm(); renderInsp(); draw(); }));
+  renderInsp(); renderInv();
 }
 
 function renderTop() {
+  $('#water').textContent = S.water;
   $('#coins').textContent = fmt(S.coins); $('#xp').textContent = `${S.xp} · ${RANKS[level() - 1]}`; $('#trust').textContent = S.trust;
   $('#stage').textContent = `${STAGES[stage()]} · pop ${pop()}`;
 }
 function renderNav() {
-  const tabs = [['story', '📖', 'Story'], ['city', '🏙️', 'City'], ...(S.unl.f.fund ? [['fund', '🏦', 'Club Fund']] : []), ['news', '📰', 'News']];
+  const tabs = [['story', '📖', 'Story'], ['farm', '🚜', 'Farm'], ...(S.unl.f.fund ? [['fund', '🏦', 'Club Fund']] : []), ['news', '📰', 'News']];
   $('#nav').innerHTML = tabs.map(([k, i, n]) => `<button data-tab="${k}" class="${S.tab === k ? 'on' : ''}">${i}<span>${n}</span></button>`).join('');
   $('#nav').querySelectorAll('button').forEach((b) => (b.onclick = () => tab(b.dataset.tab)));
 }
@@ -375,7 +428,7 @@ function render() {
   if (S.tab === 'fund' && !S.unl.f.fund) S.tab = 'story';
   renderTop(); renderNav();
   document.querySelectorAll('.tab').forEach((e) => e.classList.toggle('on', e.id === 'tab-' + S.tab));
-  if (S.tab === 'story') renderStory(); if (S.tab === 'city') { renderCity(); draw(); } if (S.tab === 'fund') renderFund(); if (S.tab === 'news') renderNews();
+  if (S.tab === 'story') renderStory(); if (S.tab === 'farm') { renderFarm(); draw(); } if (S.tab === 'fund') renderFund(); if (S.tab === 'news') renderNews();
 }
 function tab(t) { S.tab = t; render(); }
 $('#reset').onclick = () => { if (confirm('Reset all progress?')) { S = fresh(); save(); render(); } };
