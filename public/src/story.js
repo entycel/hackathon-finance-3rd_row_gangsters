@@ -10,7 +10,7 @@ window.CHAPTERS = [
   unlock: { b: ['house'] },
   steps: [
     { k: 'say', who: 'narr', t: `You and three friends inherit a small farm and a shared jar of 100 coins. You call yourselves the FarmFolio Club. The plan: grow the farm into a village farm, then a grand farm, and decide every big money question together.` },
-    { k: 'say', who: 'dana', t: `Every right answer fills our watering can 💧. Spend water in the Farm tab: plant a crop, water it, harvest it, then sell at the barn. Nothing grows by waiting. It grows when we learn.` },
+    { k: 'say', who: 'dana', t: `Right answers earn coins. Coins buy plots, houses and animals. ☀️ sunlight refills slowly over time and powers growth and bigger builds, but it never pays coins by itself. Nothing grows by waiting. It grows when we learn.` },
     { k: 'say', who: 'maya', t: `I'll be treasurer. Every coin we lose is a coin we can't use to build.` },
     { k: 'say', who: 'dana', t: `The forecast says a 30% chance of hail this week. That is a number we can work with.` },
     { k: 'lesson', title: 'Risk or uncertainty?', t: `<b>Risk</b> means you know the possible outcomes and roughly how likely each is, like a 30% hail forecast. <b>Uncertainty</b> means you do not know the odds, like a brand-new product with no history. Real investing mixes both.<br><br><b>Expected value</b> multiplies each outcome by its chance. Example (invented): hail would ruin 100 coins of crops, with a 30% chance. Expected loss: 0.3 × 100 = 30 coins.<br><br>Higher possible return usually comes with higher risk. A good decision can still end badly, and a bad one can end well. Judge the decision, not only the result.` },
@@ -24,7 +24,7 @@ window.CHAPTERS = [
       { l: `Skip it`, coins: 0, flag: { luckySkip: 1 }, out: `You skip the tarp. No hail comes. Sam: "Told you. Free savings." Dana: "A good outcome doesn't prove it was a good decision."` } ] }
   ] },
 { id: 'c2', area: 'Saving, inflation and compound interest', title: 'Bread costs more',
-  unlock: { b: ['barn'], f: ['fund'] }, infl: 0.08,
+  unlock: { b: ['barn'], f: ['fund'], c: ['carrot'] }, infl: 0.08,
   steps: [
     { k: 'say', who: 'maya', t: `The baker raised the price of bread again. Our jar buys less than it did last season.` },
     { k: 'lesson', title: 'Inflation and compound interest', widget: 'compound', t: `<b>Inflation</b> means prices rise over time, so the same coins buy less. Cash in a jar loses buying power.<br><br><b>Compound interest</b> pays interest on your interest. Example (invented): 100 coins at 5% a year becomes 105, then 110.25, then 115.76. Time matters more than size, so start early.<br><br>An <b>emergency fund</b> is savings kept for surprises, so a repair bill does not become a loan.` },
@@ -41,7 +41,7 @@ window.CHAPTERS = [
       { l: `Keep it all as cash`, coins: 0, flag: { cash: 1 }, out: `Cash is safe from loss but not from inflation. Prices just rose 8%, so everything you build now costs more.` } ] }
   ] },
 { id: 'c3', area: 'Cognitive bias: overconfidence', title: `Sam's sure thing`,
-  unlock: { f: ['upgrade'], b: ['coop'], c: ['corn'] },
+  unlock: { f: ['upgrade'], b: ['coop'], c: ['corn'], a: ['chicken'] },
   steps: [
     { k: 'say', who: 'sam', t: `I called the weather right every time. I'm 95% sure the grain price jumps next week. Put 60 coins on it.` },
     { k: 'say', who: 'dana', t: `Sam has been right 5 times out of 10 so far. I counted.` },
@@ -57,7 +57,7 @@ window.CHAPTERS = [
     { k: 'quiz', q: `The grain price did jump this time. What should the club conclude about Sam's 95%?`, o: [`One win is compatible with luck. Keep logging predictions`, `Sam is always right now`, `Back Sam fully next time`], a: 0, why: `Judge the decision process, not one result.` }
   ] },
 { id: 'c4', area: 'Cognitive bias: herding and FOMO', title: 'The line at the seed stall',
-  unlock: { b: ['shop'] },
+  unlock: { b: ['shop'], c: ['tomato'] },
   steps: [
     { k: 'say', who: 'leo', t: `Everyone at the market is queuing for Lucky Lupin seeds! The post has thousands of likes. If the whole line wants them, they must be great.` },
     { k: 'lesson', title: 'Herding and FOMO', t: `<b>Herding</b> means copying the crowd instead of checking the facts. <b>FOMO</b> (fear of missing out) makes waiting feel risky. A crowd is not evidence. Popular things can be poor, and by the time a trend is loud, the easy gains may be gone.<br><br><b>Real research:</b> a 2023 FINRA Foundation and CFA Institute survey of US Gen Z (ages 18 to 25) found 48% learn about investing mainly through social media, and 50% say they made an investment because of FOMO. It is a US survey. It does not describe all young people.<br><br>Ask: what do I know that the crowd does not?` },
@@ -72,7 +72,7 @@ window.CHAPTERS = [
       { l: `Ignore it`, coins: 0, out: `Nothing lost, nothing learned. Leo sulks a little.` } ] }
   ] },
 { id: 'c5', area: 'Hypotheses and evidence', title: 'The influencer with a hot token', req: { stage: 1, t: 'Grow your homestead into a Village farm (population 12) before the Valley Fair.' },
-  unlock: { b: ['library', 'cowpen'] },
+  unlock: { b: ['library'], c: ['pumpkin'], a: ['cow'] },
   steps: [
     { k: 'say', who: 'narr', t: `Valley Fair week. Kai, a lifestyle influencer with 900,000 followers (fictional), posts a video about a new token called PumpGrain.` },
     { k: 'say', who: 'kai', t: `I turned 100 coins into 1,000 in ONE week with PumpGrain! 🚀 Only 24 hours left to get in. Don't be the one who missed it. Not financial advice 😉 (#sponsored, in tiny text)` },
@@ -104,7 +104,7 @@ window.CHAPTERS = [
       { l: `Reject it and report the video`, coins: 0, flag: { pump: 'reject' }, out: `Valley Finance Office logs your report. The club agrees: no evidence, no investment.` }] }
   ] },
 { id: 'c6', area: 'Confirmation bias and borrowing', title: 'The pump breaks',
-  unlock: { f: ['loans'], b: ['sheep'] }, infl: 0.08,
+  unlock: { f: ['loans'], b: ['sheep'], c: ['strawberry'], a: ['sheep'] }, infl: 0.08,
   steps: [
     { k: 'say', who: 'kai', t: `PumpGrain 2.0 is here! 🚀 Recover your losses fast! Early believers only!` },
     { k: 'say', who: 'leo', t: `I only read the posts that say it will bounce back. The doubters are just jealous.` },
@@ -127,7 +127,7 @@ window.CHAPTERS = [
       { l: `Delay the repair`, setback: 1, coins: -30, out: `The crops dry out while the club waits. Delay cost 30 coins.` }] }
   ] },
 { id: 'c7', area: 'Group decisions, groupthink and diversification', title: 'The unanimous vote',
-  unlock: { b: ['square', 'bank'] },
+  unlock: { b: ['square', 'bank', 'pigsty'], a: ['pig'] },
   steps: [
     { k: 'say', who: 'sam', t: `Club vote: put ALL our spare coins into the Valley Silo Fund. It's the farm's future.` },
     { k: 'say', who: 'leo', t: `Yes! Obviously yes.` },

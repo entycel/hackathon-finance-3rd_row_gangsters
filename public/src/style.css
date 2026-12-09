@@ -82,3 +82,10 @@ details.lib{margin-top:10px;color:#fff6dc}details.lib summary{cursor:pointer;fon
   .cityrow{gap:10px}
   canvas#c{width:140%;max-width:none;margin-left:-20%}
 }
+
+.nudge{display:none;background:#fff1c9;border-bottom:2px solid #e9b53b;padding:6px 12px;font-size:14px;text-align:center}
+.nudge.on{display:block}
+.daily .tasks{list-style:none;padding:0;margin:6px 0}
+.daily .tasks li{padding:2px 0}
+.daily .tasks li.ok{color:#2f7a2f}
+.nudge .mini{background:#2f6b2f;color:#fff;border:0}
