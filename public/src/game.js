@@ -289,22 +289,11 @@ function renderFund() {
 // ---- News (unlocks with the story) ----
 function mkToday() { return MARKET[dayNo() % MARKET.length]; }
 function marketHtml() {
-  const e = mkToday(), t = dkey(); if (S.mk.day !== t) S.mk = { day: t, a: 0 }; const done = S.mk.a;
-  return `<div class="card"><span class="tag fiction">🎭 Fictional game news · live today</span> <span class="small">${e.cat}</span><h3>📰 ${e.t}</h3>
-    <p><b>1. Check the source.</b> ${e.src}</p>
-    <p><b>2. Spot the hype.</b> ${e.leo}<br><span class="small">Maya: "What is the evidence, and how long will it last?" · Sam: "Who gains if we follow this?"</span></p>
-    <p><b>3. Write your view first, then talk.</b> <span class="small">Each member writes a guess and a reason before the group compares. Then answer for the club:</span></p>
-    <p><b>${e.q}</b></p>` + e.o.map((o, i) => `<button class="opt ${done && i === e.a ? 'ok' : ''}" data-m="${i}" ${done ? 'disabled' : ''}>${o}</button>`).join('') + (done ? `<p class="small">✅ ${e.w}</p>` : '<p class="small">Earn 6 coins for sound reasoning. The reward does not depend on whether the market makes you a profit.</p>') + `<p><b>4. Then act.</b> What it does today: ${e.eff}</p><p class="small">The effect lasts only today and prices return to normal tomorrow. These prices are consequences. They are not the score.</p></div>`;
+  const e = mkToday();
+  return `<div class="card"><span class="tag fiction">🎭 Fictional game news · today</span> <span class="small">${e.cat}</span><h3>📰 ${e.t}</h3>
+    <p>${e.eff}</p><p class="small">This applies today only. Prices go back to normal tomorrow. Plan your plant, feed, buy and sell decisions on the Farm tab around it.</p></div>`;
 }
-function marketBind() {
-  const e = mkToday(); let tried = 0;
-  document.querySelectorAll('#tab-news [data-m]').forEach((b) => (b.onclick = () => {
-    if (S.mk.a) return; const i = +b.dataset.m;
-    if (i !== e.a) { tried++; b.classList.add('no'); b.disabled = true; toast('Not quite. Think about the evidence and try again.'); return; }
-    const c = tried ? 3 : 6; gain(c, 3); S.mk.a = 1; toast(`+${c} coins`); save(); render();
-  }));
-}
-function renderNews() { $('#tab-news').innerHTML = marketHtml(); marketBind(); }
+function renderNews() { $('#tab-news').innerHTML = marketHtml(); }
 
 // ---- Actions in the city ----
 function place(x, y) {
