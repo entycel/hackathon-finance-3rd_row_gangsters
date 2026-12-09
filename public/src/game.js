@@ -1,7 +1,7 @@
 'use strict';
-// Harvest Club: an investment-club story where coins come from learning, evidence and reasoning.
+// FarmFolio: an investment-club story where coins come from learning, evidence and reasoning.
 // There is no passive income and no time skipping. No backend, no dependencies.
-const N = 8, KEY = 'harvestclub.v1';
+const N = 8, KEY = 'farmfolio.v1';
 const $ = (s) => document.querySelector(s);
 const fmt = (n) => Math.round(n).toLocaleString('en');
 const CH = CHAPTERS;
@@ -26,7 +26,7 @@ function fresh() {
   const g = Array.from({ length: N }, () => Array(N).fill(null));
   g[3][3] = { t: 'house', l: 1 }; g[4][3] = { t: 'field', l: 1 }; g[3][4] = { t: 'field', l: 1 };
   return { coins: 100, xp: 0, trust: 50, ev: 0, infl: 1, save: 0, debt: 0, grid: g, ch: 0, st: 0, fl: {}, done: {}, tries: {},
-    unl: { b: { field: 1 }, f: {} }, news: {}, sum: null, sub: null, tab: 'story', sel: 'field', seen: {} };
+    unl: { b: { field: 1 }, f: {} }, news: {}, sum: null, sub: null, insp: null, tab: 'story', sel: 'field', seen: {} };
 }
 let S;
 try { S = JSON.parse(localStorage.getItem(KEY)); } catch (e) { S = null; }
@@ -52,7 +52,8 @@ function gain(c, x) { S.coins += c; S.xp += x; }
 function nextStep() {
   S.sub = null; S.st++;
   if (S.st >= CH[S.ch].steps.length) finishChapter();
-  save(); render();
+  save(); paintBg(); addEventListener('resize', paintBg);
+render();
 }
 function finishChapter() {
   const ch = CH[S.ch], items = [];
@@ -80,7 +81,7 @@ function renderStory() {
   const dots = `<div class="dots">${CH.map((c, i) => `<i class="${i < S.ch ? 'd' : i === S.ch ? 'c' : ''}"></i>`).join('')}</div>`;
   if (S.ch >= CH.length) {
     const sc = S.fl;
-    el.innerHTML = `${dots}<div class="card"><h3>📜 The Harvest Club charter</h3>
+    el.innerHTML = `${dots}<div class="card"><h3>📜 The FarmFolio charter</h3>
       <p>Your club grew a farm into a ${STAGES[stage()].toLowerCase()} by choosing evidence over hype. Habits you practised:</p>
       <ul><li>Ask who is speaking and what they gain.</li><li>Look for evidence that could prove the claim wrong.</li><li>Write opinions down before the group talks.</li><li>Only risk what you can afford to lose.</li><li>No honest investment guarantees a return.</li></ul>
       <div class="row"><span>Reasoning score</span><b>${S.ev} / ${CH.length * 2}</b></div>
@@ -90,7 +91,7 @@ function renderStory() {
     return;
   }
   const ch = CH[S.ch], step = ch.steps[S.st];
-  const head = `${dots}<div class="mod">Chapter ${S.ch + 1} of ${CH.length} · ${ch.area}</div><h2 style="margin:4px 0 12px">${ch.title}</h2>`;
+  const head = `${dots}<div class="chap"><span class="mod">Chapter ${S.ch + 1} of ${CH.length} · ${ch.area}</span><h2>${ch.title}</h2></div>`;
   if (S.st === 0 && ch.req && stage() < ch.req.stage) {
     const need = STAGE_POP[ch.req.stage];
     el.innerHTML = head + `<div class="card"><h3>🏗️ Grow your valley first</h3><p>${ch.req.t}</p><div class="bar2"><i style="width:${Math.min(100, pop() / need * 100)}%"></i></div><p class="small">Population ${pop()} of ${need}. Houses add people. Earn coins from lessons and quizzes, then build.</p><button class="btn blue" id="tc">Go to the City</button></div>` + libraryHtml();
@@ -102,7 +103,7 @@ function renderStory() {
   const cont = (label = 'Continue') => { el2.insertAdjacentHTML('beforeend', `<button class="btn" id="nx" style="margin-top:12px">${label}</button>`); $('#nx').onclick = nextStep; };
   if (step.k === 'say') { el2.innerHTML = `<div class="card say">${avatar(step.who)}${step.t}</div></div>`; cont(); }
   else if (step.k === 'lesson') {
-    el2.innerHTML = `<div class="card"><div class="mod">Lesson</div><h3>${step.title}</h3><p>${step.t}</p>${step.widget ? '<div id="wd" class="note"></div>' : ''}<p class="small">Example amounts are invented. This is education, not financial advice.</p></div>`;
+    el2.innerHTML = `<div class="card lesson-card"><div class="mod">Lesson</div><h3>${step.title}</h3><p>${step.t}</p>${step.widget ? '<div id="wd" class="note"></div>' : ''}<p class="small">Example amounts are invented. This is education, not financial advice.</p></div>`;
     if (step.widget) widget(); cont();
   } else if (step.k === 'quiz') {
     el2.innerHTML = `<div class="card"><div class="mod">Quick check</div><h3>${step.q}</h3>` + step.o.map((o, i) => `<button class="opt" data-o="${i}">${o}</button>`).join('') + `<div id="fb"></div></div>`;
@@ -159,7 +160,8 @@ function applyChoice(step, o, r) {
   const rc = [0, 6, 15][r.s], rx = [0, 6, 15][r.s];
   gain(rc, rx); S.ev += r.s; S.trust = Math.max(0, Math.min(100, S.trust + (r.s - 1) * 4));
   S.sub = { i: step.opts.indexOf(o), done: 1, s: r.s, c: rc, x: rx };
-  save(); render();
+  save(); paintBg(); addEventListener('resize', paintBg);
+render();
 }
 function autoBuild(t) { for (const [x, y] of [[4, 4], [2, 3], [3, 2], [5, 3], [3, 5], [2, 2], [5, 5], [1, 3]]) if (!S.grid[y][x]) { S.grid[y][x] = { t, l: 1 }; return; } }
 function libraryHtml() {
@@ -200,91 +202,164 @@ function renderNews() {
   document.querySelectorAll('#tab-news .opt').forEach((b) => (b.onclick = () => {
     const n = NEWS.find((x) => x.id === b.dataset.n), i = +b.dataset.o;
     if (i !== n.a) { b.classList.add('no'); toast('Not quite. Check the evidence and try again.'); return; }
-    S.news[n.id] = 1; gain(5, 5); toast('+5 coins, +5 XP'); save(); render();
+    S.news[n.id] = 1; gain(5, 5); toast('+5 coins, +5 XP'); save(); paintBg(); addEventListener('resize', paintBg);
+render();
   }));
 }
 
 // ---- Actions in the city ----
 function place(x, y) {
-  const c = S.grid[y][x], t = S.sel;
-  if (t === 'demolish') { if (c) { S.coins += Math.round(cost(c.t, c.l) * 0.5); S.grid[y][x] = null; } }
-  else if (t === 'upgrade') {
-    if (!c) return toast('Nothing to upgrade here.');
-    if (c.l >= 3) return toast('Already at the highest level.');
-    if (c.l >= 2 && level() < 3) return toast('Level 3 buildings need player level 3. Earn XP from lessons.');
-    const p = cost(c.t, c.l); if (S.coins < p) return toast(`Needs ${fmt(p)} coins.`);
-    S.coins -= p; c.l++;
-  } else {
-    if (!S.unl.b[t]) return;
-    if (c) return toast('That tile is taken.');
-    const p = cost(t); if (S.coins < p) return toast(`Needs ${fmt(p)} coins. Earn more from lessons and evidence.`);
-    S.coins -= p; S.grid[y][x] = { t, l: 1 };
-    const st = stage(); if (st && !S.seen[st]) { S.seen[st] = 1; toast(`🎉 Your valley is now a ${STAGES[st]}!`); }
-  }
-  save(); render();
+  const c = S.grid[y][x];
+  if (c) { S.insp = [x, y]; render(); return; }
+  S.insp = null; const t = S.sel;
+  if (!B[t] || !S.unl.b[t]) return paintBg(); addEventListener('resize', paintBg);
+render();
+  const p = cost(t); if (S.coins < p) return toast(`Needs ${fmt(p)} coins. Earn more from lessons and evidence.`);
+  S.coins -= p; S.grid[y][x] = { t, l: 1 };
+  const st = stage(); if (st && !S.seen[st]) { S.seen[st] = 1; toast(`🎉 Your farm is now a ${STAGES[st]}!`); }
+  save(); paintBg(); addEventListener('resize', paintBg);
+render();
+}
+function upgradeAt(x, y) {
+  const c = S.grid[y][x]; if (!c || c.l >= 3) return;
+  if (c.l >= 2 && level() < 3) return toast('Level 3 needs player level 3. Earn XP from lessons.');
+  const p = cost(c.t, c.l); if (S.coins < p) return toast(`Needs ${fmt(p)} coins.`);
+  S.coins -= p; c.l++; save(); paintBg(); addEventListener('resize', paintBg);
+render();
+}
+function demolishAt(x, y) { const c = S.grid[y][x]; if (!c) return; S.coins += Math.round(cost(c.t, c.l) * 0.5); S.grid[y][x] = null; S.insp = null; save(); render(); }
+function renderInsp() {
+  const el = $('#insp'), q = S.insp, c = q && S.grid[q[1]][q[0]];
+  if (!c) { el.innerHTML = ''; S.insp = null; return; }
+  const d = B[c.t], up = S.unl.f.upgrade, max = c.l >= 3, p = cost(c.t, c.l);
+  el.innerHTML = `<div class="card"><h3>${d.icon} ${d.name}</h3><div class="note" style="text-align:center;font-weight:800">Level ${c.l}${max ? ' (highest)' : ` → ${c.l + 1}`}</div><p class="small" style="margin-top:0">${d.info}</p>` +
+    (up ? `<button class="btn big" id="ug" ${max ? 'disabled' : ''}>${max ? 'Fully upgraded' : `Upgrade · ${fmt(p)} coins`}</button><button class="btn ghost big" id="dm" style="margin-top:8px">Demolish · refund ${fmt(cost(c.t, c.l) * 0.5)}</button>` : '<p class="small">Upgrades unlock later in the story.</p>') + '</div>';
+  if (up) { $('#ug').onclick = () => upgradeAt(q[0], q[1]); $('#dm').onclick = () => demolishAt(q[0], q[1]); }
 }
 
-// ---- City rendering (isometric canvas) ----
-const cv = $('#c'), ctx = cv.getContext('2d'), TW = 64, TH = 32, OX = 320, OY = 30;
+// ---- Scenic art (canvas, no image files) ----
+const W = 720, H = 380;
+const cv = $('#c'), ctx = cv.getContext('2d'), TW = 64, TH = 32, OX = 360, OY = 90;
 const iso = (x, y) => [OX + (x - y) * TW / 2, OY + (x + y) * TH / 2];
+const hs = (a, b = 0) => { let h = (a * 374761393 + b * 668265263) >>> 0; h = ((h ^ (h >>> 13)) * 1274126177) >>> 0; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 function shade(hex, f) { const n = parseInt(hex.slice(1), 16); const c = (s) => Math.max(0, Math.min(255, Math.round(((n >> s) & 255) * f))); return `rgb(${c(16)},${c(8)},${c(0)})`; }
-function poly(pts, fill) { ctx.beginPath(); pts.forEach(([a, b], i) => (i ? ctx.lineTo(a, b) : ctx.moveTo(a, b))); ctx.closePath(); ctx.fillStyle = fill; ctx.fill(); }
+function poly(pts, fill, c = ctx) { c.beginPath(); pts.forEach(([a, b], i) => (i ? c.lineTo(a, b) : c.moveTo(a, b))); c.closePath(); c.fillStyle = fill; c.fill(); }
+const lerp = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+function tree(c, x, y, s = 1) {
+  c.fillStyle = '#00000022'; c.beginPath(); c.ellipse(x, y + 18 * s, 14 * s, 5 * s, 0, 0, 7); c.fill();
+  c.fillStyle = '#6b4a2b'; c.fillRect(x - 2.5 * s, y + 6 * s, 5 * s, 12 * s);
+  [['#2f7a2c', 0, 0, 13], ['#3f9232', -7, 4, 10], ['#4aa63a', 7, 3, 10], ['#69c24c', -2, -6, 8]].forEach(([col, dx, dy, r]) => { c.fillStyle = col; c.beginPath(); c.arc(x + dx * s, y + dy * s, r * s, 0, 7); c.fill(); });
+}
+function flowers(c, x, y, k) { const cols = ['#ffffff', '#ffd23f', '#c78bff', '#ff8fb1']; for (let i = 0; i < 3; i++) { c.fillStyle = cols[(k + i) % 4]; c.beginPath(); c.arc(x + (hs(k, i) - .5) * 26, y + (hs(i, k) - .5) * 12, 1.8, 0, 7); c.fill(); } }
+function rock(c, x, y, s = 1) { c.fillStyle = '#8d8f80'; c.beginPath(); c.ellipse(x, y, 9 * s, 6 * s, 0, 0, 7); c.fill(); c.fillStyle = '#b3b5a3'; c.beginPath(); c.ellipse(x - 2 * s, y - 2 * s, 5 * s, 3 * s, 0, 0, 7); c.fill(); }
+// Fixed page backdrop
+function paintBg() {
+  const b = $('#bg'); b.width = innerWidth; b.height = innerHeight; const c = b.getContext('2d');
+  const g = c.createLinearGradient(0, 0, 0, b.height); g.addColorStop(0, '#5f9a35'); g.addColorStop(1, '#79b543'); c.fillStyle = g; c.fillRect(0, 0, b.width, b.height);
+  for (let i = 0; i < 260; i++) { const x = hs(i, 1) * b.width, y = hs(i, 2) * b.height; c.fillStyle = hs(i, 3) > .5 ? '#ffffff12' : '#00000008'; c.beginPath(); c.ellipse(x, y, 30 + hs(i, 4) * 50, 12 + hs(i, 5) * 20, 0, 0, 7); c.fill(); }
+  for (let i = 0; i < 160; i++) flowers(c, hs(i, 6) * b.width, hs(i, 7) * b.height, i);
+  for (let i = 0; i < 14; i++) rock(c, hs(i, 8) * b.width, hs(i, 9) * b.height, 1.2);
+  for (let i = 0; i < Math.ceil(b.width / 60); i++) { tree(c, i * 60 + hs(i, 10) * 30, 18 + hs(i, 11) * 30, 1.5); }
+  for (let i = 0; i < 9; i++) { tree(c, 20 + hs(i, 12) * 60, 100 + i * (b.height / 9), 1.4); tree(c, b.width - 20 - hs(i, 13) * 60, 100 + i * (b.height / 9), 1.4); }
+}
+// Buildings
+function roof(r, col, k = 1.1, hgt = 16) {
+  const cx = (r.a[0] + r.c[0]) / 2, cy = (r.a[1] + r.c[1]) / 2, e = (p) => [cx + (p[0] - cx) * k, cy + (p[1] - cy) * k + 2], d = e(r.d), c = e(r.c), b = e(r.b), pk = [r.top[0], r.top[1] - hgt];
+  poly([d, c, pk], col); poly([c, b, pk], shade(col, 0.72));
+  ctx.strokeStyle = '#00000030'; ctx.lineWidth = 1;
+  for (let t = 0.2; t < 1; t += 0.2) { ctx.beginPath(); let p = lerp(d, pk, t), q = lerp(c, pk, t); ctx.moveTo(p[0], p[1]); ctx.lineTo(q[0], q[1]); p = lerp(c, pk, t); q = lerp(b, pk, t); ctx.moveTo(p[0], p[1]); ctx.lineTo(q[0], q[1]); ctx.stroke(); }
+  return pk;
+}
+function cottage(x, y, l, wall, roofCol, barn) {
+  const h = 20 + (l - 1) * 5, r = box(x, y, h, wall, 0.76);
+  ctx.fillStyle = barn ? '#ffffffcc' : '#4d8a3a'; ctx.fillRect(r.d[0] + 6, r.d[1] + 7, 6, 8); ctx.fillStyle = '#fff3c0'; ctx.fillRect(r.d[0] + 7, r.d[1] + 8, 4, 6);
+  ctx.fillStyle = '#6b4a2b'; ctx.fillRect(r.c[0] + 5, r.c[1] + 6, 7, h - 7);
+  if (barn) { ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(r.c[0] + 5, r.c[1] + 6); ctx.lineTo(r.c[0] + 12, r.c[1] + h - 2); ctx.moveTo(r.c[0] + 12, r.c[1] + 6); ctx.lineTo(r.c[0] + 5, r.c[1] + h - 2); ctx.stroke(); }
+  const pk = roof(r, roofCol, 1.12, 15 + (l - 1) * 2);
+  if (!barn) { ctx.fillStyle = '#a89f8d'; ctx.fillRect(pk[0] + 7, pk[1] - 4, 6, 14); ctx.fillStyle = '#6e675a'; ctx.fillRect(pk[0] + 6, pk[1] - 6, 8, 3); }
+  return r;
+}
+function field(x, y, l) {
+  const [sx, sy] = iso(x, y); poly([[sx, sy + 1], [sx + 29, sy + 16], [sx, sy + 31], [sx - 29, sy + 16]], '#6b4a2b'); poly([[sx, sy + 4], [sx + 25, sy + 16], [sx, sy + 28], [sx - 25, sy + 16]], '#7c5733');
+  const n = 3 + l; for (let u = 0; u < n; u++) for (let v = 0; v < n; v++) {
+    const px = sx + (u - v) * (36 / n) * 0.7, py = sy + 8 + (u + v) * (18 / n) * 0.95 + 3; ctx.strokeStyle = '#c9a227'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(px, py + 3); ctx.lineTo(px, py - 9); ctx.stroke();
+    ctx.fillStyle = '#f0c93a'; ctx.beginPath(); ctx.ellipse(px, py - 10, 2, 4.5, 0, 0, 7); ctx.fill();
+  }
+}
+function drawBuilding(t, x, y, l) {
+  const [sx, sy] = iso(x, y), d = B[t].draw;
+  ctx.fillStyle = '#0003'; ctx.beginPath(); ctx.ellipse(sx, sy + 20, 26, 11, 0, 0, 7); ctx.fill();
+  if (d === 'field') return field(x, y, l);
+  if (t === 'house') cottage(x, y, l, '#f1e4c6', '#c4452d');
+  else if (t === 'barn') cottage(x, y, l, '#b5382a', '#6e2a1f', true);
+  else if (d === 'park') {
+    poly([[sx, sy + 1], [sx + 29, sy + 16], [sx, sy + 31], [sx - 29, sy + 16]], '#d8cfbf'); ctx.fillStyle = '#4aa7d9'; ctx.beginPath(); ctx.ellipse(sx, sy + 17, 11, 6, 0, 0, 7); ctx.fill(); ctx.fillStyle = '#bfe6f7'; ctx.beginPath(); ctx.ellipse(sx, sy + 15, 5, 2.5, 0, 0, 7); ctx.fill();
+    tree(ctx, sx - 22, sy + 4, .7); tree(ctx, sx + 22, sy + 6, .7);
+  } else if (d === 'shop') {
+    const r = box(x, y, 12 + (l - 1) * 4, '#c99a5c', 0.7);
+    for (let i = 0; i < 6; i++) { const a = lerp(r.d, r.c, i / 6), b = lerp(r.d, r.c, (i + 1) / 6); poly([[a[0], a[1] - 6], [b[0], b[1] - 6], [b[0], b[1] + 6], [a[0], a[1] + 6]], i % 2 ? '#fff' : '#d94a3a'); }
+    for (let i = 0; i < 6; i++) { const a = lerp(r.c, r.b, i / 6), b = lerp(r.c, r.b, (i + 1) / 6); poly([[a[0], a[1] - 6], [b[0], b[1] - 6], [b[0], b[1] + 6], [a[0], a[1] + 6]], i % 2 ? '#e9e1d0' : '#b53a2d'); }
+    ctx.fillStyle = '#ff9a3c'; ctx.beginPath(); ctx.arc(r.top[0] - 8, r.top[1] + 12, 3, 0, 7); ctx.arc(r.top[0], r.top[1] + 14, 3, 0, 7); ctx.fill();
+  } else if (d === 'bank') {
+    const lib = t === 'library', r = box(x, y, 26 + (l - 1) * 5, '#ddd5c2', 0.78);
+    ctx.fillStyle = '#f7f1e3'; for (let i = 0; i < 3; i++) ctx.fillRect(r.d[0] + 7 + i * 8, r.d[1] + 5, 4, 18 + (l - 1) * 5);
+    poly([[r.d[0] - 3, r.d[1] + 1], [r.c[0], r.c[1] + 3], [r.b[0] + 3, r.b[1] + 1], [r.a[0], r.a[1] - 3]], lib ? '#3f6fb5' : '#8a7a4a');
+    ctx.fillStyle = lib ? '#ffd966' : '#ffcf40'; ctx.beginPath(); ctx.arc(r.top[0], r.top[1] + 1, 4, 0, 7); ctx.fill();
+  } else if (d === 'tower') {
+    const r = box(x, y, 66 + (l - 1) * 8, '#5a6f9a', 0.6); ctx.fillStyle = '#ffe9a0';
+    for (let i = 0; i < 6; i++) { ctx.fillRect(r.d[0] + 5, r.d[1] + 7 + i * 10, 5, 5); ctx.fillRect(r.c[0] + 4, r.c[1] + 7 + i * 10, 5, 5); }
+    ctx.strokeStyle = '#ccc'; ctx.beginPath(); ctx.moveTo(r.top[0], r.top[1]); ctx.lineTo(r.top[0], r.top[1] - 14); ctx.stroke();
+  }
+  if (l > 1 && d !== 'field') { ctx.fillStyle = '#ffc800'; ctx.strokeStyle = '#7a5200'; ctx.font = 'bold 12px sans-serif'; const tx = sx - 10, ty = sy - (B[t].draw === 'tower' ? 82 : 44); ctx.strokeText('★'.repeat(l - 1), tx, ty); ctx.fillText('★'.repeat(l - 1), tx, ty); }
+}
 function box(x, y, h, col, w = 0.8) {
   const m = (1 - w) / 2, [cx, cy] = iso(x + m, y + m), s = w;
   const a = [cx, cy], b = [cx + TW / 2 * s, cy + TH / 2 * s], c = [cx, cy + TH * s], d = [cx - TW / 2 * s, cy + TH / 2 * s];
   const up = (p) => [p[0], p[1] - h];
-  poly([d, c, up(c), up(d)], shade(col, 0.8)); poly([c, b, up(b), up(c)], shade(col, 0.62)); poly([up(a), up(b), up(c), up(d)], shade(col, 1.08));
+  poly([d, c, up(c), up(d)], shade(col, 0.88)); poly([c, b, up(b), up(c)], shade(col, 0.68)); poly([up(a), up(b), up(c), up(d)], shade(col, 1.06));
   return { a: up(a), b: up(b), c: up(c), d: up(d), top: [cx, cy - h + TH / 2 * s] };
 }
-function tree(sx, sy, s = 1) { ctx.fillStyle = '#6d4c41'; ctx.fillRect(sx - 2 * s, sy + 10, 4 * s, 9 * s); ctx.fillStyle = '#2e8b3e'; ctx.beginPath(); ctx.arc(sx, sy + 8, 8 * s, 0, 7); ctx.fill(); }
-function drawBuilding(t, x, y, l) {
-  const [sx, sy] = iso(x, y), d = B[t].draw;
-  if (d === 'field') {
-    poly([[sx, sy + 2], [sx + 28, sy + 16], [sx, sy + 30], [sx - 28, sy + 16]], '#c8a24a'); ctx.strokeStyle = '#7bb23a'; ctx.lineWidth = 3;
-    for (let i = -2; i <= 2; i++) { ctx.beginPath(); ctx.moveTo(sx + i * 8 - 10, sy + 16 + i * 4 + 3); ctx.lineTo(sx + i * 8 + 10, sy + 16 + i * 4 - 3); ctx.stroke(); }
-    return;
-  }
-  if (d === 'park') { poly([[sx, sy + 2], [sx + 28, sy + 16], [sx, sy + 30], [sx - 28, sy + 16]], '#7ccf6a'); tree(sx - 10, sy + 6); tree(sx + 10, sy + 10); tree(sx, sy); return; }
-  const h = { house: 22, shop: 26, bank: 30, tower: 70 }[d] + (l - 1) * 8, col = B[t].col, r = box(x, y, h, col, d === 'tower' ? 0.6 : 0.78);
-  if (d === 'house') { const pk = [r.top[0], r.top[1] - 14]; poly([r.d, r.c, pk], t === 'barn' ? '#7b2f20' : '#b23a2e'); poly([r.c, r.b, pk], t === 'barn' ? '#5e2418' : '#8d2c22'); }
-  if (d === 'shop') { poly([r.d, r.c, [r.c[0], r.c[1] + 7], [r.d[0], r.d[1] + 7]], '#ff7043'); poly([r.c, r.b, [r.b[0], r.b[1] + 7], [r.c[0], r.c[1] + 7]], '#d84315'); }
-  if (d === 'bank') { ctx.fillStyle = t === 'library' ? '#3d5a99' : '#546e7a'; for (let i = 0; i < 3; i++) ctx.fillRect(r.d[0] + 8 + i * 8, r.d[1] + 6, 4, 16); }
-  if (d === 'tower' || d === 'house') { ctx.fillStyle = '#fff8'; const n = d === 'tower' ? 6 : 1; for (let i = 0; i < n; i++) ctx.fillRect(r.d[0] + 7, r.d[1] + 8 + i * 10, 5, 5); }
-  if (l > 1) { ctx.fillStyle = '#ffc800'; ctx.font = 'bold 11px sans-serif'; ctx.fillText('★'.repeat(l - 1), r.top[0] - 8, r.top[1] - 6); }
-}
-const SKY = ['#9be0ff', '#b4d9f2', '#c9cfe0'], GR = ['#8ed45a', '#98c96a', '#a9b79a'];
+const GREENS = ['#7cc044', '#86c94b', '#72b83c'];
+const isPath = (x, y) => (y === 5 && x < 6) || (x === 5 && y >= 2 && y <= 5);
 let hov = null;
 function draw() {
-  const st = stage(); ctx.clearRect(0, 0, 640, 310);
-  const g = ctx.createLinearGradient(0, 0, 0, 310); g.addColorStop(0, SKY[st]); g.addColorStop(1, '#f2fbff'); ctx.fillStyle = g; ctx.fillRect(0, 0, 640, 310);
+  const st = stage(); ctx.clearRect(0, 0, W, H);
+  const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, st === 2 ? '#7fae58' : '#6fa83c'); g.addColorStop(1, '#8cc04c'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  for (let i = 0; i < 90; i++) { ctx.fillStyle = hs(i, 20) > .5 ? '#ffffff10' : '#00000008'; ctx.beginPath(); ctx.ellipse(hs(i, 21) * W, hs(i, 22) * H, 20 + hs(i, 23) * 40, 8 + hs(i, 24) * 14, 0, 0, 7); ctx.fill(); }
+  const near = (px, py) => Math.abs(px - OX) / 290 + Math.abs(py - (OY + 128)) / 150 < 1;
+  for (let i = 0; i < 70; i++) { const px = hs(i, 30) * W, py = 20 + hs(i, 31) * (H - 20); if (!near(px, py)) { if (i % 3) tree(ctx, px, py - 10, 1 + hs(i, 32) * .4); else rock(ctx, px, py, 1.3); } }
   for (let d = 0; d < 2 * N - 1; d++) for (let y = 0; y < N; y++) {
     const x = d - y; if (x < 0 || x >= N) continue;
-    const [sx, sy] = iso(x, y), hv = hov && hov[0] === x && hov[1] === y, c = S.grid[y][x];
-    poly([[sx, sy], [sx + TW / 2, sy + TH / 2], [sx, sy + TH], [sx - TW / 2, sy + TH / 2]], hv ? '#d7f5a8' : ((x + y) % 2 ? shade(GR[st], 0.96) : GR[st]));
-    poly([[sx - TW / 2, sy + TH / 2], [sx, sy + TH], [sx, sy + TH + 6], [sx - TW / 2, sy + TH / 2 + 6]], '#7a5c3a');
-    poly([[sx + TW / 2, sy + TH / 2], [sx, sy + TH], [sx, sy + TH + 6], [sx + TW / 2, sy + TH / 2 + 6]], '#5e4529');
-    if (!c && !hv && (x * 7 + y * 13) % (st === 0 ? 4 : st === 1 ? 8 : 99) === 0) tree(sx, sy + 4, st === 0 ? 1 : 0.8);
+    const [sx, sy] = iso(x, y), hv = hov && hov[0] === x && hov[1] === y, c = S.grid[y][x], k = x * 9 + y;
+    const dia = [[sx, sy], [sx + TW / 2, sy + TH / 2], [sx, sy + TH], [sx - TW / 2, sy + TH / 2]];
+    poly(dia, isPath(x, y) && !c ? '#c9a46a' : GREENS[Math.floor(hs(x, y) * 3)]);
+    if (isPath(x, y) && !c) { ctx.fillStyle = '#a98250'; for (let i = 0; i < 4; i++) { ctx.beginPath(); ctx.arc(sx + (hs(k, i) - .5) * 36, sy + 16 + (hs(i, k) - .5) * 14, 1.6, 0, 7); ctx.fill(); } }
+    else if (!c) { ctx.strokeStyle = '#3f7a2a99'; ctx.lineWidth = 1; for (let i = 0; i < 4; i++) { const px = sx + (hs(k, i + 5) - .5) * 38, py = sy + 16 + (hs(i, k + 3) - .5) * 14; ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px - 1, py - 4); ctx.moveTo(px + 2, py); ctx.lineTo(px + 3, py - 3); ctx.stroke(); } }
+    ctx.strokeStyle = '#ffffff1c'; ctx.lineWidth = 1; ctx.beginPath(); dia.forEach(([a, b], i) => (i ? ctx.lineTo(a, b) : ctx.moveTo(a, b))); ctx.closePath(); ctx.stroke();
+    if (!c && !isPath(x, y)) { const r = hs(x, y + 50); if (r < 0.3) flowers(ctx, sx, sy + 16, k); else if (st < 2 && r > 0.9) tree(ctx, sx, sy + 2, .8); else if (r > 0.82) rock(ctx, sx + 6, sy + 18, .7); }
     if (c) drawBuilding(c.t, x, y, c.l);
-    if (hv && !c && B[S.sel]) { ctx.globalAlpha = 0.5; drawBuilding(S.sel, x, y, 1); ctx.globalAlpha = 1; }
+    const sel = S.insp && S.insp[0] === x && S.insp[1] === y;
+    if ((hv || sel) && !(c && !sel && !hv)) { ctx.strokeStyle = '#ffd23f'; ctx.lineWidth = 3; ctx.shadowColor = '#ffd23f'; ctx.shadowBlur = 8; ctx.beginPath(); dia.forEach(([a, b], i) => (i ? ctx.lineTo(a, b) : ctx.moveTo(a, b))); ctx.closePath(); ctx.stroke(); ctx.shadowBlur = 0; }
+    if (hv && !c && B[S.sel] && S.unl.b[S.sel]) { ctx.globalAlpha = 0.55; drawBuilding(S.sel, x, y, 1); ctx.globalAlpha = 1; }
   }
 }
 function tileAt(ev) {
-  const r = cv.getBoundingClientRect(), px = (ev.clientX - r.left) * 640 / r.width, py = (ev.clientY - r.top) * 310 / r.height;
+  const r = cv.getBoundingClientRect(), px = (ev.clientX - r.left) * W / r.width, py = (ev.clientY - r.top) * H / r.height;
   const dx = (px - OX) / (TW / 2), dy = (py - OY - TH / 2) / (TH / 2), x = Math.round((dy + dx) / 2), y = Math.round((dy - dx) / 2);
   return x >= 0 && y >= 0 && x < N && y < N ? [x, y] : null;
 }
-cv.onmousemove = (e) => { hov = tileAt(e); const c = hov && S.grid[hov[1]][hov[0]]; $('#tip').textContent = c ? `${B[c.t].name} level ${c.l}` : hov ? 'Empty tile' : ''; draw(); };
+cv.onmousemove = (e) => { hov = tileAt(e); const c = hov && S.grid[hov[1]][hov[0]]; $('#tip').textContent = c ? `${B[c.t].name} · level ${c.l}` : hov ? 'Empty plot' : ''; draw(); };
 cv.onmouseleave = () => { hov = null; draw(); };
 cv.onclick = (e) => { const t = tileAt(e); if (t) place(t[0], t[1]); };
 
 function renderCity() {
   const st = stage(), next = STAGE_POP[st + 1];
-  $('#valley').innerHTML = `<b>${STAGES[st]}</b> · population ${pop()}` + (next ? `<div class="bar2" style="margin:6px 0"><i style="width:${pop() / next * 100}%"></i></div><div class="small">Reach ${next} people for the next stage. Build houses.</div>` : '<div class="small">Your valley is a city.</div>') +
-    `<div class="small">Coins come from lessons, evidence and reasoning. Buildings give perks, not passive income.</div>`;
-  if (!B[S.sel] && S.sel !== 'upgrade' && S.sel !== 'demolish') S.sel = 'field';
-  $('#palette').innerHTML = Object.entries(B).filter(([k]) => S.unl.b[k]).map(([k, d]) => `<button class="bld ${S.sel === k ? 'sel' : ''}" data-k="${k}"><b>${d.icon} ${d.name}</b>🪙 ${fmt(cost(k))}<br><small>${d.info}</small></button>`).join('') +
-    (S.unl.f.upgrade ? ['upgrade', 'demolish'].map((k) => `<button class="bld ${S.sel === k ? 'sel' : ''}" data-k="${k}"><b>${k === 'upgrade' ? '⬆️ Upgrade' : '🧹 Demolish'}</b><small>${k === 'upgrade' ? 'Click a building. Up to level 3.' : 'Refunds 50%.'}</small></button>`).join('') : '');
-  $('#palette').querySelectorAll('[data-k]').forEach((b) => (b.onclick = () => { S.sel = b.dataset.k; renderCity(); }));
+  $('#valley').innerHTML = `<b>${STAGES[st]}</b> · population ${pop()}` + (next ? `<div class="bar2" style="margin:6px 0"><i style="width:${pop() / next * 100}%"></i></div><div class="small">Reach ${next} people for the next stage. Build houses.</div>` : '<div class="small">Your farm has grown into a city.</div>') +
+    `<div class="small">Coins come from lessons, evidence and reasoning. Buildings give perks, not passive income. Tap a building to inspect it.</div>`;
+  if (!B[S.sel] || !S.unl.b[S.sel]) S.sel = 'field';
+  $('#palette').innerHTML = Object.entries(B).filter(([k]) => S.unl.b[k]).map(([k, d]) => `<button class="bld ${S.sel === k ? 'sel' : ''}" data-k="${k}"><b>${d.icon} ${d.name}</b>🪙 ${fmt(cost(k))}<br><small>${d.info}</small></button>`).join('');
+  $('#palette').querySelectorAll('[data-k]').forEach((b) => (b.onclick = () => { S.sel = b.dataset.k; S.insp = null; renderCity(); renderInsp(); draw(); }));
+  renderInsp();
 }
 
 function renderTop() {
@@ -304,4 +379,5 @@ function render() {
 }
 function tab(t) { S.tab = t; render(); }
 $('#reset').onclick = () => { if (confirm('Reset all progress?')) { S = fresh(); save(); render(); } };
+paintBg(); addEventListener('resize', paintBg);
 render();
