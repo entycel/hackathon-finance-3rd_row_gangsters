@@ -1,7 +1,7 @@
 'use strict';
 // FarmFolio: an investment-club story where coins come from learning, evidence and reasoning.
 // There is no passive income and no time skipping. No backend, no dependencies.
-const N = 8, KEY = 'farmfolio.v1';
+const N = 10, KEY = 'farmfolio.v1';
 const $ = (s) => document.querySelector(s);
 const fmt = (n) => Math.round(n).toLocaleString('en');
 const CH = CHAPTERS;
@@ -9,7 +9,6 @@ const CH = CHAPTERS;
 // ---- Buildings: only unlocked ones are ever shown ----
 const B = {
   field:   { name: 'Crop plot',   icon: '🌾', cost: 30,  pop: 0, qb: 1, col: '#d9b84a', draw: 'field',    info: 'Plant, grow with ☀️, harvest. +1 coin per first-try answer.' },
-  house:   { name: 'House',       icon: '🏠', cost: 40,  pop: 4, qb: 0, col: '#e8795a', draw: 'house',    info: 'Adds 4 people (6 and 8 when upgraded).' },
   barn:    { name: 'Barn',        icon: '🛖', cost: 60,  sun: 2, pop: 0, qb: 0, col: '#b5523b', draw: 'house',   info: 'Houses 2 cows per level. Halves coin losses from setbacks.' },
   shop:    { name: 'Farm shop',   icon: '🏪', cost: 90,  pop: 0, qb: 2, col: '#4aa3df', draw: 'shop',     info: '+2 coins per first-try answer. +10% on goods sold.' },
   coop:    { name: 'Chicken coop', icon: '🐔', cost: 80, pop: 0, qb: 0, col: '#c99a5c', draw: 'coop',     info: 'Houses 4 chickens per level.' },
@@ -20,7 +19,7 @@ const B = {
   bank:    { name: 'Club bank',   icon: '🏦', cost: 150, sun: 3, pop: 0, qb: 0, col: '#cfd8dc', draw: 'bank',     info: '+2% savings interest per chapter.' },
   tower:   { name: 'Grand silo',  icon: '🏗️', cost: 300, sun: 6, pop: 0, qb: 0, col: '#7e57c2', draw: 'tower',    info: 'A landmark for your grand farm.' }
 };
-const STAGES = ['Homestead', 'Village farm', 'Grand farm'], STAGE_POP = [0, 12, 24];
+const STAGES = ['Homestead', 'Village farm', 'Grand farm'], STAGE_LAND = [0, 22, 28], LAND0 = 16;
 // Farm loop: coins from learning buy plots, seeds, animals and homes. Sunlight (slow real-time refill, capped) grows crops and pays for bigger builds.
 const SUN_CAP = 12, SUN_MS = 15 * 60000;
 const CROPS = {
@@ -33,7 +32,7 @@ const CROPS = {
 };
 const GOODS = { wheat: { n: 'Wheat', icon: '🌾', price: 12 }, carrot: { n: 'Carrots', icon: '🥕', price: 17 }, corn: { n: 'Corn', icon: '🌽', price: 22 }, tomato: { n: 'Tomatoes', icon: '🍅', price: 28 }, pumpkin: { n: 'Pumpkins', icon: '🎃', price: 40 }, strawberry: { n: 'Strawberries', icon: '🍓', price: 52 },
   egg: { n: 'Eggs', icon: '🥚', price: 16 }, milk: { n: 'Milk', icon: '🥛', price: 34 }, wool: { n: 'Wool', icon: '🧶', price: 40 }, ham: { n: 'Ham', icon: '🥓', price: 50 } };
-// Animals are a separate population from people. Homes set how many you can keep.
+// Animals have homes that set how many you can keep. There is no human population.
 const ANIM = { chicken: { n: 'Chicken', icon: '🐔', buy: 20, home: 'coop', cap: 4, feed: { wheat: 1 }, out: 'egg' }, cow: { n: 'Cow', icon: '🐄', buy: 60, home: 'barn', cap: 2, feed: { wheat: 2 }, out: 'milk' },
   sheep: { n: 'Sheep', icon: '🐑', buy: 45, home: 'sheep', cap: 3, feed: { carrot: 2 }, out: 'wool' }, pig: { n: 'Pig', icon: '🐖', buy: 70, home: 'pigsty', cap: 2, feed: { pumpkin: 1 }, out: 'ham' } };
 const HOME = { coop: 'chicken', barn: 'cow', sheep: 'sheep', pigsty: 'pig' };
@@ -43,14 +42,16 @@ const FUND_NAMES = { fund: 'Club Fund', loans: 'loans', upgrade: 'upgrades' };
 // ---- State ----
 function fresh() {
   const g = Array.from({ length: N }, () => Array(N).fill(null));
-  g[3][3] = { t: 'house', l: 1 }; g[4][3] = { t: 'field', l: 1, crop: null, g: 0 }; g[3][4] = { t: 'field', l: 1, crop: null, g: 0 };
-  return { acad: {}, ac: { l: null, i: 0, p: 'list' }, sun: 5, sunT: Date.now(), dl: { day: '', q: 0, ev: 0, fm: 0, all: 0 }, streak: 0, best: 0, last: '', animals: {}, inv: {}, coins: 100, xp: 0, trust: 50, ev: 0, infl: 1, save: 0, debt: 0, grid: g, ch: 0, st: 0, fl: {}, done: {}, tries: {},
+  g[5][4] = { t: 'field', l: 1, crop: null, g: 0 }; g[4][5] = { t: 'field', l: 1, crop: null, g: 0 }; const own = {}; for (let y = 3; y < 7; y++) for (let x = 3; x < 7; x++) own[x + ',' + y] = 1;
+  return { acad: {}, ac: { l: null, i: 0, p: 'list' }, sun: 5, sunT: Date.now(), dl: { day: '', q: 0, ev: 0, fm: 0, all: 0 }, own, animals: {}, inv: {}, coins: 100, xp: 0, trust: 50, ev: 0, infl: 1, save: 0, debt: 0, grid: g, ch: 0, st: 0, fl: {}, done: {}, tries: {},
     unl: { b: { field: 1 }, f: {}, c: { wheat: 1 }, a: {} }, news: {}, sum: null, sub: null, insp: null, tab: 'story', sel: 'field', seen: {} };
 }
 let S;
 try { S = JSON.parse(localStorage.getItem(KEY)); } catch (e) { S = null; }
 if (!S || !S.grid) S = fresh();
 { const D = fresh(); for (const k in D) if (S[k] === undefined) S[k] = D[k]; S.unl.c = S.unl.c || { wheat: 1 }; if (S.tab === 'city') S.tab = 'farm';
+  if (S.grid.length < N) { const old = S.grid, ng = Array.from({ length: N }, () => Array(N).fill(null)), own = {}; old.forEach((r, y) => r.forEach((c, x) => { if (c && c.t !== 'house') { ng[y + 1][x + 1] = c; own[(x + 1) + ',' + (y + 1)] = 1; } })); for (let y = 2; y < 8; y++) for (let x = 2; x < 8; x++) own[x + ',' + y] = 1; S.grid = ng; S.own = own; }
+  S.grid.forEach((r) => r.forEach((c, i) => { if (c && c.t === 'house') r[i] = null; })); delete S.unl.b.house; delete S.streak; delete S.best; delete S.last;
   S.unl.a = S.unl.a || {}; S.animals = S.animals || {}; S.dl = S.dl || { day: '', q: 0, ev: 0, fm: 0, all: 0 };
   if (S.unl.b.cowpen) { delete S.unl.b.cowpen; S.unl.a.cow = 1; }
   S.grid.forEach((r) => r.forEach((c) => { if (c && c.t === 'cowpen') c.t = 'barn'; }));
@@ -61,8 +62,10 @@ const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch
 const level = () => Math.min(RANKS.length, Math.floor(S.xp / 80) + 1);
 const cells = () => S.grid.flatMap((r, y) => r.map((c, x) => c && { c, x, y }).filter(Boolean));
 const count = (t) => cells().filter((o) => o.c.t === t).length;
-const pop = () => cells().reduce((s, o) => s + (B[o.c.t].pop ? B[o.c.t].pop + 2 * (o.c.l - 1) : 0), 0);
-const stage = () => (pop() >= STAGE_POP[2] ? 2 : pop() >= STAGE_POP[1] ? 1 : 0);
+const landN = () => Object.keys(S.own).length, owned = (x, y) => !!S.own[x + ',' + y], landPrice = () => 8 + 2 * Math.max(0, landN() - LAND0);
+const stage = () => (landN() >= STAGE_LAND[2] ? 2 : landN() >= STAGE_LAND[1] ? 1 : 0);
+const unlCh = (kind, k) => { const i = CH.findIndex((c) => (c.unlock[kind] || []).includes(k)); return i < 0 ? 0 : i + 1; };
+function buyLand(x, y) { if (owned(x, y)) return; const p = landPrice(); if (S.coins < p) return toast(`This plot costs ${p} coins. Earn more from lessons and evidence.`); S.coins -= p; S.own[x + ',' + y] = 1; const st = stage(); if (st && !S.seen[st]) { S.seen[st] = 1; toast(`🎉 Your farm is now a ${STAGES[st]}!`); } save(); render(); }
 const cost = (t, l = 1) => Math.round(B[t].cost * S.infl * l);
 const qBonus = () => Math.min(8, cells().reduce((s, o) => s + B[o.c.t].qb * o.c.l, 0));
 const netWorth = () => S.coins + S.save - S.debt;
@@ -98,40 +101,28 @@ const avatar = (w) => { const [e, n] = WHO[w] || WHO.narr; return `<div class="a
 const stepId = (i) => `${CH[S.ch].id}.s${i}`;
 
 
-// ---- Daily tasks and streak ----
-function dayRoll() {
-  const t = dkey(); if (S.dl.day === t) return;
-  const y = dkey(new Date(Date.now() - 864e5)); if (S.last !== y && S.last !== t) S.streak = 0;
-  S.dl = { day: t, q: 0, ev: 0, fm: 0, all: 0 }; save();
-}
+// ---- Daily tasks ----
+function dayRoll() { const t = dkey(); if (S.dl.day === t) return; S.dl = { day: t, q: 0, ev: 0, fm: 0, all: 0 }; save(); }
 function dTick(k) { dayRoll(); if (S.dl[k]) return; S.dl[k] = 1; if (S.dl.q && S.dl.ev && S.dl.fm && !S.dl.all) { S.dl.all = 1; S.sun = Math.min(SUN_CAP, S.sun + 2); toast('All three daily tasks done: +2 ☀️'); } save(); }
 function dailyQ() { return DAILY[dayNo() % DAILY.length]; }
 function dailyHtml() {
   dayRoll(); const d = dailyQ(), s = SRC[d.s], L = S.dl, done = L.q;
   const task = (ok, t) => `<li class="${ok ? 'ok' : ''}">${ok ? '✅' : '⬜'} ${t}</li>`;
-  return `<div class="card daily"><h3>🔥 Daily · streak ${S.streak} ${S.streak === 1 ? 'day' : 'days'}${S.best > 1 ? ` <span class="small">(best ${S.best})</span>` : ''}</h3>
+  return `<div class="card daily"><h3>📅 Today's tasks</h3>
     <ul class="tasks">${task(L.q, 'Answer today\'s question')}${task(L.ev, 'Open one evidence card or finish one Academy question')}${task(L.fm, 'Harvest a crop or feed an animal')}</ul>
-    <p class="small">Question of the day, from real research. ${done ? 'Come back tomorrow to keep your streak.' : 'Answer it to keep your streak going.'}</p>
+    <p class="small">Do all three for +2 ☀️. The question changes every day and comes from real research.</p>
     <div class="note">📰 <b>Real info:</b> ${d.f}<br><span class="small">Source: <a href="${s.u}" target="_blank" rel="noopener">${s.t}</a></span></div>
-    <p><b>${d.q}</b></p><div id="dopts">${d.o.map((o, i) => `<button class="opt" data-d="${i}" ${done ? 'disabled' : ''}>${o}</button>`).join('')}</div><div id="dfb">${done ? `<p class="small">Today's question is done. ${d.w}</p>` : ''}</div></div>`;
+    <p><b>${d.q}</b></p><div id="dopts">${d.o.map((o, i) => `<button class="opt" data-d="${i}" ${done ? 'disabled' : ''}>${o}</button>`).join('')}</div><div id="dfb">${done ? `<p class="small">Done for today. ${d.w}</p>` : ''}</div></div>`;
 }
 function dailyBind() {
   const d = dailyQ(); let tried = 0;
   document.querySelectorAll('#dopts .opt').forEach((b) => b.onclick = () => {
     const i = +b.dataset.d; if (S.dl.q) return;
     if (i !== d.a) { tried++; b.classList.add('no'); b.disabled = true; $('#dfb').innerHTML = '<p>Not quite. Think about who gains and what is missing, then try again.</p>'; return; }
-    const c = tried ? 4 : 8; gain(c, tried ? 5 : 10); S.dl.q = 1; const y = dkey(new Date(Date.now() - 864e5));
-    if (S.last !== dkey()) { S.streak = S.last === y ? S.streak + 1 : 1; S.last = dkey(); S.best = Math.max(S.best, S.streak); }
-    dTick('q'); toast(`+${c} coins. Streak: ${S.streak} 🔥`); save(); render();
+    const c = tried ? 4 : 8; gain(c, tried ? 5 : 10); S.dl.q = 1; dTick('q'); toast(`+${c} coins, +${tried ? 5 : 10} XP`); save(); render();
   });
 }
-function nudgeRender() {
-  dayRoll(); const el = $('#nudge'); if (!el) return;
-  if (S.dl.q) { el.classList.remove('on'); return; }
-  el.classList.add('on'); el.innerHTML = `🔥 ${S.streak ? `Streak ${S.streak}. Don't lose it!` : 'Start a streak.'} Today's question is waiting. <button class="mini" id="ngo">Go</button>`;
-  $('#ngo').onclick = () => { tab('story'); window.scrollTo(0, 0); };
-}
-function renderStory() { renderStory0(); const el = $('#tab-story'); el.insertAdjacentHTML('afterbegin', dailyHtml()); dailyBind(); }
+function renderStory() { renderStory0(); const el = $('#tab-story'); el.insertAdjacentHTML('afterbegin', `<div class="xpline">⭐ <b>${S.xp} XP</b> · ${RANKS[level() - 1]}</div>` + dailyHtml()); dailyBind(); }
 function renderStory0() {
   const el = $('#tab-story');
   if (S.sum) {
@@ -153,8 +144,8 @@ function renderStory0() {
   const ch = CH[S.ch], step = ch.steps[S.st];
   const head = `${dots}<div class="chap"><span class="mod">Chapter ${S.ch + 1} of ${CH.length} · ${ch.area}</span><h2>${ch.title}</h2></div>`;
   if (S.st === 0 && ch.req && stage() < ch.req.stage) {
-    const need = STAGE_POP[ch.req.stage];
-    el.innerHTML = head + `<div class="card"><h3>🏗️ Grow your farm first</h3><p>${ch.req.t}</p><div class="bar2"><i style="width:${Math.min(100, pop() / need * 100)}%"></i></div><p class="small">Population ${pop()} of ${need}. Houses add people. Earn coins from lessons, quizzes and your harvest, then build.</p><button class="btn blue" id="tc">Go to the Farm</button></div>` + libraryHtml();
+    const need = STAGE_LAND[ch.req.stage];
+    el.innerHTML = head + `<div class="card"><h3>🏗️ Grow your farm first</h3><p>${ch.req.t}</p><div class="bar2"><i style="width:${Math.min(100, landN() / need * 100)}%"></i></div><p class="small">Farm land: ${landN()} of ${need} plots. Tap a dim plot on the Farm tab to buy it. Earn coins from lessons, quizzes and your harvest.</p><button class="btn blue" id="tc">Go to the Farm</button></div>` + libraryHtml();
     $('#tc').onclick = () => tab('farm'); return;
   }
   const body = $('#tab-story');
@@ -222,7 +213,7 @@ function applyChoice(step, o, r) {
   S.sub = { i: step.opts.indexOf(o), done: 1, s: r.s, c: rc, x: rx };
   save(); render();
 }
-function autoBuild(t) { for (const [x, y] of [[4, 4], [2, 3], [3, 2], [5, 3], [3, 5], [2, 2], [5, 5], [1, 3]]) if (!S.grid[y][x]) { S.grid[y][x] = { t, l: 1 }; return; } }
+function autoBuild(t) { for (const k of Object.keys(S.own)) { const [x, y] = k.split(',').map(Number); if (!S.grid[y][x]) { S.grid[y][x] = { t, l: 1 }; return; } } }
 function libraryHtml() {
   const done = CH.filter((c, i) => i < S.ch);
   if (!done.length) return '';
@@ -315,7 +306,7 @@ function renderNews() {
 // ---- Actions in the city ----
 function place(x, y) {
   const c = S.grid[y][x];
-  if (c) { S.insp = [x, y]; render(); if (innerWidth < 780) $('#insp').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); return; }
+  if (c || !owned(x, y)) { S.insp = [x, y]; render(); if (innerWidth < 780) $('#insp').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); return; }
   S.insp = null; const t = S.sel;
   if (!B[t] || !S.unl.b[t]) return render();
   const p = cost(t), sc = B[t].sun || 0; if (S.coins < p) return toast(`Needs ${fmt(p)} coins. Earn more from lessons and evidence.`); if (S.sun < sc) return noSun(sc);
@@ -355,12 +346,13 @@ function upgradeAt(x, y) {
 function demolishAt(x, y) { const c = S.grid[y][x]; if (!c) return; S.coins += Math.round(cost(c.t, c.l) * 0.5); S.grid[y][x] = null; S.insp = null; save(); render(); }
 function renderInsp() {
   const el = $('#insp'), q = S.insp, c = q && S.grid[q[1]][q[0]];
+  if (q && !c && !owned(q[0], q[1])) { const p = landPrice(); el.innerHTML = `<div class="card"><h3>🌱 Unclaimed land</h3><p class="small" style="margin-top:0">Buy this plot to build or plant on it. Each new plot costs a little more. Any plot is open to you, in any order.</p><button class="btn big" id="bl">Buy plot · ${fmt(p)} coins</button></div>`; $('#bl').onclick = () => buyLand(q[0], q[1]); return; }
   if (!c) { el.innerHTML = ''; S.insp = null; return; }
   const d = B[c.t], up = S.unl.f.upgrade, max = c.l >= 3, p = cost(c.t, c.l);
   let work = '';
   if (c.t === 'field') {
     const def = CROPS[c.crop];
-    work = !c.crop ? Object.entries(CROPS).filter(([k]) => S.unl.c[k]).map(([k, o]) => `<button class="btn big" data-plant="${k}" style="margin-bottom:8px">${o.icon} Plant ${o.n} · ${o.seed} coins</button><p class="small" style="margin:-4px 0 8px">Needs ${o.need} 💧 to grow. Sells for ${priceOf(o.out)} each.</p>`).join('')
+    work = !c.crop ? Object.entries(CROPS).filter(([k]) => S.unl.c[k]).map(([k, o]) => `<button class="btn big" data-plant="${k}" style="margin-bottom:8px">${o.icon} Plant ${o.n} · ${o.seed} coins</button><p class="small" style="margin:-4px 0 8px">Needs ${o.need} ☀️ to grow. Sells for ${priceOf(o.out)} each.</p>`).join('')
       : c.g < def.need ? `<div class="bar2"><i style="width:${c.g / def.need * 100}%"></i></div><button class="btn blue big" id="wt" style="margin:8px 0">Grow · 1 ☀️ (${c.g}/${def.need})</button>`
       : `<button class="btn big" id="hv" style="margin:8px 0">${def.icon} Harvest · +${c.l} ${def.n}</button>`;
   } else if (HOME[c.t]) {
@@ -375,8 +367,8 @@ function renderInsp() {
 }
 
 // ---- Scenic art (canvas, no image files) ----
-const W = 720, H = 380;
-const cv = $('#c'), ctx = cv.getContext('2d'), TW = 64, TH = 32, OX = 360, OY = 90;
+const W = 720, H = 400;
+const cv = $('#c'), ctx = cv.getContext('2d'), TW = 64, TH = 32, OX = 360, OY = 50;
 const iso = (x, y) => [OX + (x - y) * TW / 2, OY + (x + y) * TH / 2];
 const hs = (a, b = 0) => { let h = (a * 374761393 + b * 668265263) >>> 0; h = ((h ^ (h >>> 13)) * 1274126177) >>> 0; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 function shade(hex, f) { const n = parseInt(hex.slice(1), 16); const c = (s) => Math.max(0, Math.min(255, Math.round(((n >> s) & 255) * f))); return `rgb(${c(16)},${c(8)},${c(0)})`; }
@@ -450,8 +442,7 @@ function drawBuilding(t, x, y, l) {
   ctx.fillStyle = '#0003'; ctx.beginPath(); ctx.ellipse(sx, sy + 20, 26, 11, 0, 0, 7); ctx.fill();
   if (d === 'field') return field(x, y, l);
   if (d === 'coop' || d === 'pig' || d === 'sheep') return pen(d, x, y, t);
-  if (t === 'house') cottage(x, y, l, '#f1e4c6', '#c4452d');
-  else if (t === 'barn') { cottage(x, y, l, '#b5382a', '#6e2a1f', true); if ((S.animals && S.animals.cow) > 0) cow(sx + 22, sy + 24); }
+  if (t === 'barn') { cottage(x, y, l, '#b5382a', '#6e2a1f', true); if ((S.animals && S.animals.cow) > 0) cow(sx + 22, sy + 24); }
   else if (d === 'park') {
     poly([[sx, sy + 1], [sx + 29, sy + 16], [sx, sy + 31], [sx - 29, sy + 16]], '#d8cfbf'); ctx.fillStyle = '#4aa7d9'; ctx.beginPath(); ctx.ellipse(sx, sy + 17, 11, 6, 0, 0, 7); ctx.fill(); ctx.fillStyle = '#bfe6f7'; ctx.beginPath(); ctx.ellipse(sx, sy + 15, 5, 2.5, 0, 0, 7); ctx.fill();
     tree(ctx, sx - 22, sy + 4, .7); tree(ctx, sx + 22, sy + 6, .7);
@@ -480,13 +471,13 @@ function box(x, y, h, col, w = 0.8) {
   return { a: up(a), b: up(b), c: up(c), d: up(d), top: [cx, cy - h + TH / 2 * s] };
 }
 const GREENS = ['#7cc044', '#86c94b', '#72b83c'];
-const isPath = (x, y) => (y === 5 && x < 6) || (x === 5 && y >= 2 && y <= 5);
+const isPath = (x, y) => (y === 7 && x < 8) || (x === 6 && y >= 3 && y <= 7);
 let hov = null;
 function draw() {
   const st = stage(); ctx.clearRect(0, 0, W, H);
   const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, st === 2 ? '#7fae58' : '#6fa83c'); g.addColorStop(1, '#8cc04c'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
   for (let i = 0; i < 90; i++) { ctx.fillStyle = hs(i, 20) > .5 ? '#ffffff10' : '#00000008'; ctx.beginPath(); ctx.ellipse(hs(i, 21) * W, hs(i, 22) * H, 20 + hs(i, 23) * 40, 8 + hs(i, 24) * 14, 0, 0, 7); ctx.fill(); }
-  const near = (px, py) => Math.abs(px - OX) / 290 + Math.abs(py - (OY + 128)) / 150 < 1;
+  const near = (px, py) => Math.abs(px - OX) / 335 + Math.abs(py - (OY + 160)) / 185 < 1;
   for (let i = 0; i < 70; i++) { const px = hs(i, 30) * W, py = 20 + hs(i, 31) * (H - 20); if (!near(px, py)) { if (i % 3) tree(ctx, px, py - 10, 1 + hs(i, 32) * .4); else rock(ctx, px, py, 1.3); } }
   for (let d = 0; d < 2 * N - 1; d++) for (let y = 0; y < N; y++) {
     const x = d - y; if (x < 0 || x >= N) continue;
@@ -497,10 +488,11 @@ function draw() {
     else if (!c) { ctx.strokeStyle = '#3f7a2a99'; ctx.lineWidth = 1; for (let i = 0; i < 4; i++) { const px = sx + (hs(k, i + 5) - .5) * 38, py = sy + 16 + (hs(i, k + 3) - .5) * 14; ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px - 1, py - 4); ctx.moveTo(px + 2, py); ctx.lineTo(px + 3, py - 3); ctx.stroke(); } }
     ctx.strokeStyle = '#ffffff1c'; ctx.lineWidth = 1; ctx.beginPath(); dia.forEach(([a, b], i) => (i ? ctx.lineTo(a, b) : ctx.moveTo(a, b))); ctx.closePath(); ctx.stroke();
     if (!c && !isPath(x, y)) { const r = hs(x, y + 50); if (r < 0.3) flowers(ctx, sx, sy + 16, k); else if (st < 2 && r > 0.9) tree(ctx, sx, sy + 2, .8); else if (r > 0.82) rock(ctx, sx + 6, sy + 18, .7); }
+    if (!owned(x, y)) { poly(dia, '#1b3a1255'); ctx.strokeStyle = '#ffffff55'; ctx.setLineDash([4, 4]); ctx.lineWidth = 1.5; ctx.beginPath(); dia.forEach(([a, b], i) => (i ? ctx.lineTo(a, b) : ctx.moveTo(a, b))); ctx.closePath(); ctx.stroke(); ctx.setLineDash([]); }
     if (c) drawBuilding(c.t, x, y, c.l);
     const sel = S.insp && S.insp[0] === x && S.insp[1] === y;
     if ((hv || sel) && !(c && !sel && !hv)) { ctx.strokeStyle = '#ffd23f'; ctx.lineWidth = 3; ctx.shadowColor = '#ffd23f'; ctx.shadowBlur = 8; ctx.beginPath(); dia.forEach(([a, b], i) => (i ? ctx.lineTo(a, b) : ctx.moveTo(a, b))); ctx.closePath(); ctx.stroke(); ctx.shadowBlur = 0; }
-    if (hv && !c && B[S.sel] && S.unl.b[S.sel]) { ctx.globalAlpha = 0.55; drawBuilding(S.sel, x, y, 1); ctx.globalAlpha = 1; }
+    if (hv && !c && owned(x, y) && B[S.sel] && S.unl.b[S.sel]) { ctx.globalAlpha = 0.55; drawBuilding(S.sel, x, y, 1); ctx.globalAlpha = 1; }
   }
 }
 function tileAt(ev) {
@@ -508,23 +500,27 @@ function tileAt(ev) {
   const dx = (px - OX) / (TW / 2), dy = (py - OY - TH / 2) / (TH / 2), x = Math.round((dy + dx) / 2), y = Math.round((dy - dx) / 2);
   return x >= 0 && y >= 0 && x < N && y < N ? [x, y] : null;
 }
-cv.onmousemove = (e) => { hov = tileAt(e); const c = hov && S.grid[hov[1]][hov[0]]; $('#tip').textContent = c ? `${B[c.t].name} · level ${c.l}` : hov ? 'Empty plot' : ''; draw(); };
+cv.onmousemove = (e) => { hov = tileAt(e); const c = hov && S.grid[hov[1]][hov[0]]; $('#tip').textContent = c ? `${B[c.t].name} · level ${c.l}` : hov ? (owned(hov[0], hov[1]) ? 'Empty plot' : `Unclaimed land · ${landPrice()} coins`) : ''; draw(); };
 cv.onmouseleave = () => { hov = null; draw(); };
 cv.onclick = (e) => { const t = tileAt(e); if (t) place(t[0], t[1]); };
 
 function renderFarm() {
-  const st = stage(), next = STAGE_POP[st + 1];
-  $('#valley').innerHTML = `<b>${STAGES[st]}</b> · population ${pop()}` + (next ? `<div class="bar2" style="margin:6px 0"><i style="width:${pop() / next * 100}%"></i></div><div class="small">Reach ${next} people for the next stage. Build houses.</div>` : '<div class="small">Your homestead has grown into a grand farm.</div>') +
-    `<div class="row"><span>👥 People</span><b>${pop()}</b></div><div class="row"><span>🐾 Animals</span><b>${animalsN()} / ${animalCap()} housed</b></div><div class="small">Answers earn coins. Sunlight ☀️ refills slowly with time and powers crops and bigger builds. Tap a plot or a home to plant, grow, buy animals and feed them.</div>`;
+  const st = stage(), next = STAGE_LAND[st + 1], n = landN();
+  $('#valley').innerHTML = `<b>${STAGES[st]}</b> · ${n} plots` + (next ? `<div class="bar2" style="margin:6px 0"><i style="width:${Math.min(100, n / next * 100)}%"></i></div><div class="small">Own ${next} plots for the next stage. Tap a dim plot to buy it. Next plot: ${fmt(landPrice())} coins.</div>` : `<div class="small">Your farm is fully grown. You can still buy more plots: ${fmt(landPrice())} coins each.</div>`) +
+    `<div class="row"><span>🐾 Animals</span><b>${animalsN()} / ${animalCap()} housed</b></div><div class="small">Answers earn coins. Sunlight ☀️ refills slowly and powers growth and bigger builds. Tap a plot or a home to plant, grow, buy animals and feed them.</div>`;
   if (!B[S.sel] || !S.unl.b[S.sel]) S.sel = 'field';
-  $('#palette').innerHTML = Object.entries(B).filter(([k]) => S.unl.b[k]).map(([k, d]) => `<button class="bld ${S.sel === k ? 'sel' : ''}" data-k="${k}"><b>${d.icon} ${d.name}</b>🪙 ${fmt(cost(k))}${d.sun ? ` · ☀️ ${d.sun}` : ''}<br><small>${d.info}</small></button>`).join('');
+  const lock = (n, icon, why) => `<div class="bld locked"><b>🔒 ${icon} ${n}</b><small>${why}</small></div>`;
+  const chTxt = (k, kind) => { const c = unlCh(kind, k); return c ? `Unlocks after chapter ${c}` : 'Locked'; };
+  $('#palette').innerHTML = '<h4 class="ph">Buildings</h4>' + Object.entries(B).map(([k, d]) => S.unl.b[k] ? `<button class="bld ${S.sel === k ? 'sel' : ''}" data-k="${k}"><b>${d.icon} ${d.name}</b>🪙 ${fmt(cost(k))}${d.sun ? ` · ☀️ ${d.sun}` : ''}<br><small>${d.info}</small></button>` : lock(d.name, d.icon, `${chTxt(k, 'b')}<br>${d.info}`)).join('') +
+    '<h4 class="ph">Crops (plant them in a crop plot)</h4>' + Object.entries(CROPS).map(([k, d]) => S.unl.c[k] ? `<div class="bld open"><b>${d.icon} ${d.n}</b>🪙 ${d.seed} seed · ☀️ ${d.need} to grow<br><small>Sells for ${priceOf(d.out)}</small></div>` : lock(d.n, d.icon, chTxt(k, 'c'))).join('') +
+    '<h4 class="ph">Animals (buy them in their home)</h4>' + Object.entries(ANIM).map(([k, d]) => S.unl.a[k] ? `<div class="bld open"><b>${d.icon} ${d.n}</b>🪙 ${d.buy} · home: ${B[d.home].name}<br><small>Fed with crops, gives ${GOODS[d.out].n.toLowerCase()}</small></div>` : lock(d.n + 's', d.icon, chTxt(k, 'a'))).join('');
   $('#palette').querySelectorAll('[data-k]').forEach((b) => (b.onclick = () => { S.sel = b.dataset.k; S.insp = null; renderFarm(); renderInsp(); draw(); }));
   renderInsp(); renderInv();
 }
 
 function renderTop() {
   tickSun(); $('#sun').textContent = `${S.sun}/${SUN_CAP}`; $('#sunp').title = S.sun >= SUN_CAP ? 'Sunlight is full' : `Sunlight refills 1 every ${SUN_MS / 60000} min. Next in about ${sunIn()} min`;
-  $('#coins').textContent = fmt(S.coins); $('#xp').textContent = `${S.xp} · ${RANKS[level() - 1]}`; $('#xp').dataset.s = S.xp;
+  $('#coins').textContent = fmt(S.coins); 
 }
 function renderNav() {
   const tabs = [['story', '📖', 'Story'], ['academy', '🎓', 'Academy'], ['farm', '🚜', 'Farm'], ...(S.unl.f.fund ? [['fund', '🏦', 'Club Fund']] : []), ['news', '📰', 'News']];
@@ -533,7 +529,7 @@ function renderNav() {
 }
 function render() {
   if (S.tab === 'fund' && !S.unl.f.fund) S.tab = 'story';
-  tickSun(); renderTop(); renderNav(); nudgeRender();
+  tickSun(); renderTop(); renderNav();
   document.querySelectorAll('.tab').forEach((e) => e.classList.toggle('on', e.id === 'tab-' + S.tab));
   if (S.tab === 'story') renderStory(); if (S.tab === 'academy') renderAcademy(); if (S.tab === 'farm') { renderFarm(); draw(); } if (S.tab === 'fund') renderFund(); if (S.tab === 'news') renderNews();
 }

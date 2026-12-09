@@ -7,10 +7,10 @@ window.WHO = {
 };
 window.CHAPTERS = [
 { id: 'c1', area: 'Decisions under risk and uncertainty', title: 'Hail on the horizon',
-  unlock: { b: ['house'] },
+  unlock: {},
   steps: [
     { k: 'say', who: 'narr', t: `You and three friends inherit a small farm and a shared jar of 100 coins. You call yourselves the FarmFolio Club. The plan: grow the farm into a village farm, then a grand farm, and decide every big money question together.` },
-    { k: 'say', who: 'dana', t: `Right answers earn coins. Coins buy plots, houses and animals. ☀️ sunlight refills slowly over time and powers growth and bigger builds, but it never pays coins by itself. Nothing grows by waiting. It grows when we learn.` },
+    { k: 'say', who: 'dana', t: `Right answers earn coins. Coins buy land, crops and animals. ☀️ sunlight refills slowly over time and powers growth and bigger builds, but it never pays coins by itself. Nothing grows by waiting. It grows when we learn.` },
     { k: 'say', who: 'maya', t: `I'll be treasurer. Every coin we lose is a coin we can't use to build.` },
     { k: 'say', who: 'dana', t: `The forecast says a 30% chance of hail this week. That is a number we can work with.` },
     { k: 'lesson', title: 'Risk or uncertainty?', t: `<b>Risk</b> means you know the possible outcomes and roughly how likely each is, like a 30% hail forecast. <b>Uncertainty</b> means you do not know the odds, like a brand-new product with no history. Real investing mixes both.<br><br><b>Expected value</b> multiplies each outcome by its chance. Example (invented): hail would ruin 100 coins of crops, with a 30% chance. Expected loss: 0.3 × 100 = 30 coins.<br><br>Higher possible return usually comes with higher risk. A good decision can still end badly, and a bad one can end well. Judge the decision, not only the result.` },
@@ -24,7 +24,7 @@ window.CHAPTERS = [
       { l: `Skip it`, coins: 0, flag: { luckySkip: 1 }, out: `You skip the tarp. No hail comes. Sam: "Told you. Free savings." Dana: "A good outcome doesn't prove it was a good decision."` } ] }
   ] },
 { id: 'c2', area: 'Saving, inflation and compound interest', title: 'Bread costs more',
-  unlock: { b: ['barn'], f: ['fund'], c: ['carrot'] }, infl: 0.08,
+  unlock: { f: ['fund'], c: ['carrot'] }, infl: 0.08,
   steps: [
     { k: 'say', who: 'maya', t: `The baker raised the price of bread again. Our jar buys less than it did last season.` },
     { k: 'lesson', title: 'Inflation and compound interest', widget: 'compound', t: `<b>Inflation</b> means prices rise over time, so the same coins buy less. Cash in a jar loses buying power.<br><br><b>Compound interest</b> pays interest on your interest. Example (invented): 100 coins at 5% a year becomes 105, then 110.25, then 115.76. Time matters more than size, so start early.<br><br>An <b>emergency fund</b> is savings kept for surprises, so a repair bill does not become a loan.` },
@@ -41,7 +41,7 @@ window.CHAPTERS = [
       { l: `Keep it all as cash`, coins: 0, flag: { cash: 1 }, out: `Cash is safe from loss but not from inflation. Prices just rose 8%, so everything you build now costs more.` } ] }
   ] },
 { id: 'c3', area: 'Cognitive bias: overconfidence', title: `Sam's sure thing`,
-  unlock: { f: ['upgrade'], b: ['coop'], c: ['corn'], a: ['chicken'] },
+  unlock: { f: ['upgrade'], c: ['corn'] },
   steps: [
     { k: 'say', who: 'sam', t: `I called the weather right every time. I'm 95% sure the grain price jumps next week. Put 60 coins on it.` },
     { k: 'say', who: 'dana', t: `Sam has been right 5 times out of 10 so far. I counted.` },
@@ -71,8 +71,8 @@ window.CHAPTERS = [
       { l: `Check the germination rate first`, coins: 0, flag: { checked: 1 }, out: `Dana checks the seed data. Average seeds at an average price. You buy normal seeds elsewhere at the normal price.` },
       { l: `Ignore it`, coins: 0, out: `Nothing lost, nothing learned. Leo sulks a little.` } ] }
   ] },
-{ id: 'c5', area: 'Hypotheses and evidence', title: 'The influencer with a hot token', req: { stage: 1, t: 'Grow your homestead into a Village farm (population 12) before the Valley Fair.' },
-  unlock: { b: ['library'], c: ['pumpkin'], a: ['cow'] },
+{ id: 'c5', area: 'Hypotheses and evidence', title: 'The influencer with a hot token', req: { stage: 1, t: 'Expand your homestead into a Village farm (22 plots of land) before the Valley Fair.' },
+  unlock: { b: ['library', 'coop'], c: ['pumpkin'], a: ['chicken'] },
   steps: [
     { k: 'say', who: 'narr', t: `Valley Fair week. Kai, a lifestyle influencer with 900,000 followers (fictional), posts a video about a new token called PumpGrain.` },
     { k: 'say', who: 'kai', t: `I turned 100 coins into 1,000 in ONE week with PumpGrain! 🚀 Only 24 hours left to get in. Don't be the one who missed it. Not financial advice 😉 (#sponsored, in tiny text)` },
@@ -104,7 +104,7 @@ window.CHAPTERS = [
       { l: `Reject it and report the video`, coins: 0, flag: { pump: 'reject' }, out: `Valley Finance Office logs your report. The club agrees: no evidence, no investment.` }] }
   ] },
 { id: 'c6', area: 'Confirmation bias and borrowing', title: 'The pump breaks',
-  unlock: { f: ['loans'], b: ['sheep'], c: ['strawberry'], a: ['sheep'] }, infl: 0.08,
+  unlock: { f: ['loans'], b: ['barn'], c: ['strawberry'], a: ['cow'] }, infl: 0.08,
   steps: [
     { k: 'say', who: 'kai', t: `PumpGrain 2.0 is here! 🚀 Recover your losses fast! Early believers only!` },
     { k: 'say', who: 'leo', t: `I only read the posts that say it will bounce back. The doubters are just jealous.` },
@@ -127,7 +127,7 @@ window.CHAPTERS = [
       { l: `Delay the repair`, setback: 1, coins: -30, out: `The crops dry out while the club waits. Delay cost 30 coins.` }] }
   ] },
 { id: 'c7', area: 'Group decisions, groupthink and diversification', title: 'The unanimous vote',
-  unlock: { b: ['square', 'bank', 'pigsty'], a: ['pig'] },
+  unlock: { b: ['square', 'bank', 'sheep'], a: ['sheep'] },
   steps: [
     { k: 'say', who: 'sam', t: `Club vote: put ALL our spare coins into the Valley Silo Fund. It's the farm's future.` },
     { k: 'say', who: 'leo', t: `Yes! Obviously yes.` },
@@ -145,8 +145,8 @@ window.CHAPTERS = [
       { l: `Diversify: split 60 coins across 4 different things`, req: (S) => S.coins >= 60, reqT: `Needs 60 coins`, coins: 0, flag: { tower: 'div' }, out: `One part falls, two rise slightly, one stays flat. No jackpot, no disaster: you end where you started.` },
       { l: `Hold a written vote and a devil's advocate round first`, coins: 0, flag: { tower: 'wait' }, out: `Dana presents the case against, Sam the case for. The club agrees to diversify when it can.` }] }
   ] },
-{ id: 'c8', area: 'Scams and the final test', title: 'The guaranteed message', req: { stage: 2, t: 'Grow your village into a Grand farm (population 24) before the final test.' },
-  unlock: { b: ['tower'] },
+{ id: 'c8', area: 'Scams and the final test', title: 'The guaranteed message', req: { stage: 2, t: 'Expand your village into a Grand farm (28 plots of land) before the final test.' },
+  unlock: { b: ['tower', 'pigsty'], a: ['pig'] },
   steps: [
     { k: 'say', who: 'narr', t: `The grand farm's hall opens. A direct message arrives for the whole club.` },
     { k: 'say', who: 'dm', t: `GUARANTEED 20% return EVERY WEEK. Limited spots! Send 50 coins to unlock withdrawals. Keep this private.` },

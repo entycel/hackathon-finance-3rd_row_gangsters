@@ -72,7 +72,6 @@ details.lib{margin-top:10px;color:#fff6dc}details.lib summary{cursor:pointer;fon
   .top{padding:6px 10px;gap:4px}
   .brand{font-size:18px}.brand small{display:none}
   .stats{gap:4px}.stats .pill{font-size:13px;padding:2px 7px;border-radius:12px}
-  #xp{font-size:0}#xp:before{content:attr(data-s);font-size:13px}
   .mini{margin-left:2px;padding:2px 6px}
   main{padding:10px}
   h2{font-size:24px}.chap h2{font-size:21px}
@@ -83,9 +82,11 @@ details.lib{margin-top:10px;color:#fff6dc}details.lib summary{cursor:pointer;fon
   canvas#c{width:140%;max-width:none;margin-left:-20%}
 }
 
-.nudge{display:none;background:#fff1c9;border-bottom:2px solid #e9b53b;padding:6px 12px;font-size:14px;text-align:center}
-.nudge.on{display:block}
 .daily .tasks{list-style:none;padding:0;margin:6px 0}
 .daily .tasks li{padding:2px 0}
 .daily .tasks li.ok{color:#2f7a2f}
-.nudge .mini{background:#2f6b2f;color:#fff;border:0}
+
+.bld.locked{opacity:.55;cursor:not-allowed;filter:grayscale(.6)}
+.bld.open{cursor:default}
+.ph{margin:10px 0 4px;font-size:13px;grid-column:1/-1}
+.xpline{text-align:center;font-size:14px;margin-bottom:8px;color:#fff6dc;text-shadow:0 1px 3px #000a}
