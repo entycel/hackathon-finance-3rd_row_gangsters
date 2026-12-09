@@ -417,7 +417,6 @@ function renderFarm() {
 function renderTop() {
   $('#water').textContent = S.water;
   $('#coins').textContent = fmt(S.coins); $('#xp').textContent = `${S.xp} · ${RANKS[level() - 1]}`; $('#xp').dataset.s = S.xp; $('#trust').textContent = S.trust;
-  $('#stage').textContent = `${STAGES[stage()]} · pop ${pop()}`;
 }
 function renderNav() {
   const tabs = [['story', '📖', 'Story'], ['farm', '🚜', 'Farm'], ...(S.unl.f.fund ? [['fund', '🏦', 'Club Fund']] : []), ['news', '📰', 'News']];
