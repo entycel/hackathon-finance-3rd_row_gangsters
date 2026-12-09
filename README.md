@@ -19,6 +19,9 @@ A story game. A young investment club grows a homestead into a village farm and 
 - FINRA Foundation and CFA Institute (2023): US Gen Z aged 18 to 25. 48% learn mainly via social media, 50% made an investment driven by FOMO, 56% own some investments.
 - Euronews, 13 Aug 2026, on a BrokerListings.com analysis of 150 popular finance TikToks: over 70% of creators showed no clear qualifications, over 60% of videos did not explain risks well. Small sample from a broker comparison site. Region and date not stated.
 
+- Investor.gov (US SEC), Introduction to investing: saving vs investing, all investments involve risk, diversification, compound growth, fraud advice. The 7 to 10% figure it quotes is a rough estimate, not a promise. US-focused.
+- Investopedia's "3 S's of simple investing" could not be fetched, so nothing from it is used.
+
 ## Run
 Open `public/index.html`. No build step, backend or dependencies. Progress saves in localStorage. Deployed as static assets with `wrangler.jsonc`.
 

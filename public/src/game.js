@@ -114,16 +114,16 @@ function renderStory() {
     el2.innerHTML = `<div class="card lesson-card"><div class="mod">Lesson</div><h3>${step.title}</h3><p>${step.t}</p>${step.widget ? '<div id="wd" class="note"></div>' : ''}<p class="small">Example amounts are invented. This is education, not financial advice.</p></div>`;
     if (step.widget) widget(); cont();
   } else if (step.k === 'quiz') {
-    el2.innerHTML = `<div class="card"><div class="mod">Quick check</div><h3>${step.q}</h3>` + step.o.map((o, i) => `<button class="opt" data-o="${i}">${o}</button>`).join('') + `<div id="fb"></div></div>`;
+    el2.innerHTML = `<div class="card"><div class="mod">${step.club ? "Club discussion" : "Quick check"}</div><h3>${step.q}</h3>` + step.o.map((o, i) => `<button class="opt" data-o="${i}">${o}</button>`).join('') + `<div id="fb"></div></div>`;
     let ok = false;
     el2.querySelectorAll('.opt').forEach((b) => (b.onclick = () => {
       if (ok) return; const i = +b.dataset.o; S.tries[id] = (S.tries[id] || 0) + 1;
       if (i !== step.a) { b.classList.add('no'); $('#fb').innerHTML = '<p>Not quite. Think about the evidence and try again.</p>'; return; }
       ok = true; b.classList.add('ok'); qReward(id, 10, 6); save(); renderTop();
-      $('#fb').innerHTML = `<div class="good">✅ ${step.why}</div>` + (step.adv && count('square') ? `<div class="note">🌳 ${step.adv}</div>` : ''); cont();
+      $('#fb').innerHTML = `<div class="good">✅ ${step.why}</div>` + (step.src ? `<p class="small">Source: <a href="${step.src.u}" target="_blank" rel="noopener">${step.src.t}</a></p>` : '') + (step.adv && count('square') ? `<div class="note">🌳 ${step.adv}</div>` : ''); cont();
     }));
   } else if (step.k === 'pick') {
-    el2.innerHTML = `<div class="card"><div class="mod">Spot the signs</div><h3>${step.q}</h3>` + step.o.map((o, i) => `<button class="opt" data-o="${i}">${o.l}</button>`).join('') + `<button class="btn blue" id="ck" style="margin-top:8px">Check</button><div id="fb"></div></div>`;
+    el2.innerHTML = `<div class="card"><div class="mod">${step.club ? "Club discussion" : "Spot the signs"}</div><h3>${step.q}</h3>` + step.o.map((o, i) => `<button class="opt" data-o="${i}">${o.l}</button>`).join('') + `<button class="btn blue" id="ck" style="margin-top:8px">Check</button><div id="fb"></div></div>`;
     const sel = new Set();
     el2.querySelectorAll('.opt').forEach((b) => (b.onclick = () => { if (b.disabled) return; const i = +b.dataset.o; sel.has(i) ? sel.delete(i) : sel.add(i); b.classList.toggle('sel'); }));
     $('#ck').onclick = () => {
