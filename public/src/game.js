@@ -35,19 +35,19 @@ const ANIM = { chicken: { n: 'Chicken', icon: '🐔', buy: 20, home: 'coop', cap
   sheep: { n: 'Sheep', icon: '🐑', buy: 45, home: 'sheep', cap: 3, feed: { carrot: 2 }, out: 'wool' }, pig: { n: 'Pig', icon: '🐖', buy: 70, home: 'pigsty', cap: 2, feed: { pumpkin: 1 }, out: 'ham' } };
 const HOME = { coop: 'chicken', barn: 'cow', sheep: 'sheep', pigsty: 'pig' };
 const RANKS = ['Seedling', 'Sprout', 'Sapling', 'Analyst', 'Treasurer', 'Skeptic', 'Strategist', 'Club Elder'];
-const FUND_NAMES = { fund: 'Club Fund', loans: 'loans', upgrade: 'upgrades' };
+const FUND_NAMES = { upgrade: 'upgrades' };
 
 // ---- State ----
 function fresh() {
   const g = Array.from({ length: N }, () => Array(N).fill(null));
   g[2][3] = { t: 'field', l: 1, crop: null, g: 0 }; g[3][2] = { t: 'field', l: 1, crop: null, g: 0 };
-  return { acad: {}, ac: { l: null, i: 0, p: 'list' }, sun: 5, sunT: Date.now(), mk: { day: '', a: 0 }, dl: { day: '', q: 0, ev: 0, fm: 0, all: 0 }, animals: {}, inv: {}, coins: 100, xp: 0, trust: 50, ev: 0, infl: 1, save: 0, debt: 0, grid: g, ch: 0, st: 0, fl: {}, done: {}, tries: {},
+  return { acad: {}, ac: { l: null, i: 0, p: 'list' }, sun: 5, sunT: Date.now(), mk: { day: '', a: 0 }, dl: { day: '', q: 0, ev: 0, fm: 0, all: 0 }, animals: {}, inv: {}, coins: 100, xp: 0, trust: 50, ev: 0, infl: 1, grid: g, ch: 0, st: 0, fl: {}, done: {}, tries: {},
     unl: { b: { field: 1 }, f: {}, c: { wheat: 1 }, a: {} }, news: {}, sum: null, sub: null, insp: null, tab: 'story', sel: 'field', seen: {} };
 }
 let S;
 try { S = JSON.parse(localStorage.getItem(KEY)); } catch (e) { S = null; }
 if (!S || !S.grid) S = fresh();
-{ const D = fresh(); for (const k in D) if (S[k] === undefined) S[k] = D[k]; S.unl.c = S.unl.c || { wheat: 1 }; if (S.tab === 'city') S.tab = 'farm'; if (S.tab === 'academy') S.tab = 'story';
+{ const D = fresh(); for (const k in D) if (S[k] === undefined) S[k] = D[k]; S.unl.c = S.unl.c || { wheat: 1 }; if (S.tab === 'city') S.tab = 'farm'; if (S.tab === 'academy' || S.tab === 'fund') S.tab = 'story'; if (S.save > 0) S.coins += S.save; delete S.save; delete S.debt;
   if (S.grid.length < N) { const old = S.grid, ng = Array.from({ length: N }, () => Array(N).fill(null)); old.forEach((r, y) => r.forEach((c, x) => { if (c) ng[y][x] = c; })); S.grid = ng; } delete S.own;
   [['library', 60], ['square', 50], ['bank', 75], ['tower', 150]].forEach(([t, v]) => { S.grid.forEach((r) => r.forEach((c, i) => { if (c && c.t === t) { r[i] = null; S.coins += v; } })); delete S.unl.b[t]; });
   S.grid.forEach((r) => r.forEach((c, i) => { if (c && c.t === 'house') r[i] = null; })); delete S.unl.b.house; delete S.streak; delete S.best; delete S.last;
@@ -69,7 +69,6 @@ const seedCost = (k) => Math.round(CROPS[k].seed * (FX().seedFree && (S.animals.
 const animCost = (a) => { const f = FX().animal; return Math.round(ANIM[a].buy * (typeof f === 'number' ? f : f && f[a]) || ANIM[a].buy); };
 const sunCost = () => FX().sun || 1;
 const qBonus = () => Math.min(8, cells().reduce((s, o) => s + B[o.c.t].qb * o.c.l, 0));
-const netWorth = () => S.coins + S.save - S.debt;
 const loss = (n) => (count('barn') ? Math.round(n / 2) : n);
 
 let tt;
@@ -90,8 +89,6 @@ function finishChapter() {
   (ch.unlock.b || []).forEach((k) => { S.unl.b[k] = 1; items.push(`New building: ${B[k].icon} ${B[k].name}`); });
   (ch.unlock.f || []).forEach((k) => { S.unl.f[k] = 1; items.push(`New feature: ${FUND_NAMES[k]}`); });
   ZONES.filter((z) => z.ch === S.ch + 1).forEach((z) => items.push(`New zone to explore: ${z.n}`));
-  if (S.save > 0) { const r = 0.04, g = Math.round(S.save * r); S.save += g; items.push(`Club Savings earned ${fmt(g)} coins (${Math.round(r * 100)}%)`); }
-  if (S.debt > 0) { const ir = 0.1 * (FX().loan || 1), g = Math.round(S.debt * ir); S.debt += g; items.push(`Your debt grew by ${fmt(g)} coins (${Math.round(ir * 100)}% interest)`); }
   if (ch.infl) { S.infl *= 1 + ch.infl; items.push(`Prices rose ${Math.round(ch.infl * 100)}%: new buildings cost more`); }
   S.sum = { title: ch.title, items }; S.ch++; S.st = 0;
 }
@@ -143,7 +140,6 @@ function renderStory0() {
       <ul><li>Ask who is speaking and what they gain.</li><li>Look for evidence that could prove the claim wrong.</li><li>Write opinions down before the group talks.</li><li>Only risk what you can afford to lose.</li><li>No honest investment guarantees a return.</li></ul>
       <div class="row"><span>Reasoning score</span><b>${S.ev} / ${CH.length * 2}</b></div>
       <div class="row"><span>Club trust</span><b>${S.trust}</b></div>
-      <div class="row"><span>Net worth</span><b>${fmt(netWorth())} coins</b></div>
       <p class="small">Your reasoning score counts how well you explained your decisions. It does not depend on whether a bet paid off. You can keep building your ${STAGES[stage()].toLowerCase()} in the Farm tab. All people, products and prices in this game are fictional.</p></div>` + libraryHtml();
     return;
   }
@@ -205,9 +201,9 @@ function renderChoice(el, step, cont) {
   cont();
 }
 function applyChoice(step, o, r) {
-  let c = o.coins || 0, sv = o.save || 0;
+  let c = o.coins || 0, sv = 0;
   if (o.setback) { if (c < 0) c = loss(-c) * -1; if (sv < 0) sv = loss(-sv) * -1; }
-  S.coins = Math.max(0, S.coins + c); S.save = Math.max(0, S.save + sv); S.debt += o.loan || 0;
+  S.coins = Math.max(0, S.coins + c);
   Object.assign(S.fl, o.flag || {});
   if (o.build) autoBuild(o.build);
   const rc = [0, 6, 15][r.s], rx = [0, 6, 15][r.s];
@@ -272,22 +268,6 @@ function renderAcademyInto(el) {
     $('#fb').innerHTML = `<div class="good"><b>Correct.</b> ${q.e[q.a]}<br><br><b>The idea:</b> ${q.th}</div><div class="note"><b>Why the others are wrong</b><br>${q.o.map((o, k) => k === q.a ? '' : `• ${o}<br>&nbsp;&nbsp;${q.e[k]}`).filter(Boolean).join('<br>')}</div>${msg}<button class="btn" id="nx">${a.i + 1 >= l.qs.length ? 'Finish the lesson' : 'Next question'}</button>`;
     $('#nx').onclick = () => { S.ac.i++; save(); render(); };
   }));
-}
-
-// ---- Club Fund (hidden until unlocked) ----
-function renderFund() {
-  const el = $('#tab-fund'), r = 0.04;
-  el.innerHTML = `<div class="grid"><div class="card"><h3>Overview</h3>
-    <div class="row"><span>Cash</span><b>🪙 ${fmt(S.coins)}</b></div><div class="row"><span>Club Savings</span><b>${fmt(S.save)}</b></div>
-    <div class="row"><span>Debt</span><b class="down">−${fmt(S.debt)}</b></div><div class="row"><b>Net worth</b><b>${fmt(netWorth())}</b></div>
-    <p class="small">Prices are ${Math.round((S.infl - 1) * 100)}% higher than at the start. Coins come from learning, evidence and reasoning. Sunlight ☀️ refills slowly with time, but it only powers growth and never pays coins by itself.</p></div>
-    <div class="card"><h3>Club Savings</h3><p class="small">Pays ${Math.round(r * 100)}% each time the club finishes a chapter, on top of earlier interest (compounding). Savings also cover emergencies without borrowing.</p>
-    <div class="row"><button class="btn blue" data-d="20">Save 20</button><button class="btn blue" data-d="all">All</button><button class="btn ghost" data-w="20">Take 20</button><button class="btn ghost" data-w="all">All</button></div></div>` +
-    (S.unl.f.loans || S.debt > 0 ? `<div class="card"><h3>Debt</h3><p class="small">Debt grows 10% each time you finish a chapter. Repay when you can.</p><div class="row"><span>Owed: <b>${fmt(S.debt)}</b></span><span><button class="btn" data-p="20">Repay 20</button> <button class="btn ghost" data-p="all">All</button></span></div></div>` : '') + '</div>';
-  const q = (a, f) => el.querySelectorAll(`[${a}]`).forEach((b) => (b.onclick = () => f(b.getAttribute(a) === 'all' ? Infinity : +b.getAttribute(a))));
-  q('data-d', (v) => { v = Math.min(v, S.coins); S.coins -= v; S.save += v; save(); render(); });
-  q('data-w', (v) => { v = Math.min(v, S.save); S.save -= v; S.coins += v; save(); render(); });
-  q('data-p', (v) => { v = Math.min(v, S.coins, S.debt); S.coins -= v; S.debt -= v; save(); render(); });
 }
 
 // ---- News (unlocks with the story) ----
@@ -536,23 +516,23 @@ function renderFarm() {
 }
 
 function renderTop() {
-  tickSun(); $('#sun').textContent = `${S.sun}/${SUN_CAP}`; $('#sunp').title = S.sun >= SUN_CAP ? 'Sunlight is full' : `Sunlight refills 1 every ${SUN_MS / 60000} min. Next in about ${sunIn()} min`;
+  tickSun(); const ms = Math.max(0, S.sunT + SUN_MS - Date.now()), mm = Math.floor(ms / 60000), ss = String(Math.floor(ms / 1000) % 60).padStart(2, '0');
+  $('#sun').textContent = S.sun >= SUN_CAP ? `${S.sun}/${SUN_CAP} Full` : `${S.sun}/${SUN_CAP} · +1 in ${mm}:${ss}`; $('#sunp').title = S.sun >= SUN_CAP ? 'Sunlight is full' : `Sunlight refills 1 every ${SUN_MS / 60000} minutes.`;
   $('#coins').textContent = fmt(S.coins); 
 }
 function renderNav() {
-  const tabs = [['story', '📖', 'Learn'], ['farm', '🚜', 'Farm'], ...(S.unl.f.fund ? [['fund', '🏦', 'Club Fund']] : []), ['news', '📰', 'News']];
+  const tabs = [['story', '📖', 'Learn'], ['farm', '🚜', 'Farm'], ['news', '📰', 'News']];
   $('#nav').innerHTML = tabs.map(([k, i, n]) => `<button data-tab="${k}" class="${S.tab === k ? 'on' : ''}">${i}<span>${n}</span></button>`).join('');
   $('#nav').querySelectorAll('button').forEach((b) => (b.onclick = () => tab(b.dataset.tab)));
 }
 function render() {
-  if (S.tab === 'fund' && !S.unl.f.fund) S.tab = 'story';
   tickSun(); renderTop(); renderNav();
   document.querySelectorAll('.tab').forEach((e) => e.classList.toggle('on', e.id === 'tab-' + S.tab));
   document.querySelectorAll('.tab').forEach((e) => { if (e.id !== 'tab-' + S.tab && e.id !== 'tab-farm') e.innerHTML = ''; });
-  if (S.tab === 'story') renderStory(); if (S.tab === 'farm') { renderFarm(); draw(); } if (S.tab === 'fund') renderFund(); if (S.tab === 'news') renderNews();
+  if (S.tab === 'story') renderStory(); if (S.tab === 'farm') { renderFarm(); draw(); } if (S.tab === 'news') renderNews();
 }
 function tab(t) { S.tab = t; render(); }
 $('#reset').onclick = () => { if (confirm('Reset all progress?')) { S = fresh(); save(); render(); } };
 paintBg(); addEventListener('resize', paintBg);
 render();
-setInterval(() => { if (document.visibilityState === 'visible') renderTop(); }, 30000);
+setInterval(() => { if (document.visibilityState === 'visible') renderTop(); }, 1000);

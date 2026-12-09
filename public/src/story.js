@@ -1,7 +1,7 @@
 // Story, lessons and news for FarmFolio Club.
 // All game people, products and prices are FICTIONAL. Example numbers are invented.
 // Real research is only used where labelled, with its limits stated.
-// Step kinds: say, lesson, quiz, pick, evidence, choice. Choice effects: coins (net), save, loan (debt added), trust, ev (evidence score), flag, build.
+// Step kinds: say, lesson, quiz, pick, evidence, choice. Choice effects: coins (net), trust, ev (evidence score), flag, build.
 window.WHO = {
   narr: ['📖', 'Story'], maya: ['🦉', 'Maya'], leo: ['🦊', 'Leo'], dana: ['🐝', 'Dana'], sam: ['🦁', 'Sam'], kai: ['🦚', 'Kai (influencer)'], dm: ['🎭', 'FundSupport (unknown account)']
 };
@@ -24,7 +24,7 @@ window.CHAPTERS = [
       { l: `Skip it`, coins: 0, flag: { luckySkip: 1 }, out: `You skip the tarp. No hail comes. Sam: "Told you. Free savings." Dana: "A good outcome doesn't prove it was a good decision."` } ] }
   ] },
 { id: 'c2', area: 'Saving, inflation and compound interest', title: 'Bread costs more',
-  unlock: { f: ['fund'], c: ['carrot'] }, infl: 0.08,
+  unlock: { c: ['carrot'] }, infl: 0.08,
   steps: [
     { k: 'say', who: 'maya', t: `The baker raised the price of bread again. Our jar buys less than it did last season.` },
     { k: 'lesson', title: 'Inflation and compound interest', widget: 'compound', t: `<b>Inflation</b> means prices rise over time, so the same coins buy less. Cash in a jar loses buying power.<br><br><b>Compound interest</b> pays interest on your interest. Example (invented): 100 coins at 5% a year becomes 105, then 110.25, then 115.76. Time matters more than size, so start early.<br><br>An <b>emergency fund</b> is savings kept for surprises, so a repair bill does not become a loan.` },
@@ -36,9 +36,9 @@ window.CHAPTERS = [
     { k: 'say', who: 'sam', t: `Let's wait a year and invest a big chunk then.` },
     { k: 'quiz', club: 1, q: `Sam wants to wait a year and invest a big chunk. What does compounding suggest the club weigh?`, o: [`Starting early gives returns more time to build on themselves, but money you may need soon belongs in savings`, `Waiting is always better`, `Compounding only works above 50% returns`], a: 0, why: `Time matters, but risk and when you need the money matter too.` },
     { k: 'choice', q: `The club has spare coins. What do you do with 40 of them?`, why: { q: `Explain your reasoning. Which statement best supports your choice?`, o: [{ l: `I considered inflation, interest and the chance of a surprise bill, and chose on that basis.`, s: 2 }, { l: `Saving or spending seems sensible.`, s: 1 }, { l: `Other people in the club said so.`, s: 0 }], fb: `Strong reasoning names what the money must do for you: protect, grow or build.` }, opts: [
-      { l: `Move 40 into the Club Savings jar`, req: (S) => S.coins >= 40, reqT: `Needs 40 coins`, coins: -40, save: 40, flag: { fund: 1 }, out: `Maya opens the Club Savings jar. It pays interest every time the club finishes a chapter, and it will protect you later.` },
+      { l: `Set 40 coins aside as a reserve for surprises`, req: (S) => S.coins >= 40, reqT: `Needs 40 coins`, coins: 0, flag: { fund: 1 }, out: `Maya writes "reserve" on a jar and the club agrees not to touch the 40 coins. A reserve means a surprise bill does not force you to borrow.` },
       { l: `Spend 40 on a new crop field`, req: (S) => S.coins >= 40, reqT: `Needs 40 coins`, coins: -40, build: 'field', flag: { spentAll: 1 }, out: `A new field is planted. Good for growth, but nothing is set aside for surprises.` },
-      { l: `Keep it all as cash`, coins: 0, flag: { cash: 1 }, out: `Cash is safe from loss but not from inflation. Prices just rose 8%, so everything you build now costs more.` } ] }
+      { l: `Keep it all as cash with no plan`, coins: 0, flag: { cash: 1 }, out: `Cash is safe from loss but not from inflation. Prices just rose 8%, so everything you build now costs more.` } ] }
   ] },
 { id: 'c3', area: 'Cognitive bias: overconfidence', title: `Sam's sure thing`,
   unlock: { f: ['upgrade'], c: ['corn'] },
@@ -104,7 +104,7 @@ window.CHAPTERS = [
       { l: `Reject it and report the video`, coins: 0, flag: { pump: 'reject' }, out: `Valley Finance Office logs your report. The club agrees: no evidence, no investment.` }] }
   ] },
 { id: 'c6', area: 'Confirmation bias and borrowing', title: 'The pump breaks',
-  unlock: { f: ['loans'], b: ['barn'], c: ['strawberry'], a: ['cow'] }, infl: 0.08,
+  unlock: { b: ['barn'], c: ['strawberry'], a: ['cow'] }, infl: 0.08,
   steps: [
     { k: 'say', who: 'kai', t: `PumpGrain 2.0 is here! 🚀 Recover your losses fast! Early believers only!` },
     { k: 'say', who: 'leo', t: `I only read the posts that say it will bounce back. The doubters are just jealous.` },
@@ -121,9 +121,8 @@ window.CHAPTERS = [
     { k: 'quiz', club: 1, q: `Which bias does a red-team hour mainly fight?`, o: [`Confirmation bias`, `Compound interest`, `Inflation`], a: 0, why: `It forces the group to seek disconfirming evidence.` },
     { k: 'quiz', q: `Investor.gov suggests handling which things as part of getting ready to invest?`, o: [`Making a budget, paying down high-interest debt and building an emergency fund`, `Buying what is trending`, `Borrowing to invest`], a: 0, why: `These steps come before chasing returns.`, src: { t: `Investor.gov: Introduction to investing`, u: `https://www.investor.gov/introduction-investing` } },
     { k: 'choice', q: `How does the club pay for the repair?`, why: { q: `Explain your reasoning. Which statement best supports your choice?`, o: [{ l: `I compared what each option costs, including interest, and what I can repay.`, s: 2 }, { l: `I need the repair done now.`, s: 1 }, { l: `We'll deal with the cost later.`, s: 0 }], fb: `Strong reasoning counts the full cost, including interest.` }, opts: [
-      { l: `Use the emergency savings`, req: (S) => S.save >= 60, reqT: `Needs 60 in Club Savings`, setback: 1, save: -60, coins: 0, out: `You pay from savings. No debt, no panic. This is what an emergency fund is for.` },
-      { l: `Borrow 60 coins at 10% per chapter`, loan: 60, coins: 0, out: `You borrow 60. The debt grows 10% each time the club finishes a chapter. Repay it in the Club Fund.` },
-      { l: `Borrow 160 and put 100 on PumpGrain 2.0 (Leo's plan)`, loan: 160, coins: 0, flag: { chase: 1 }, out: `PumpGrain 2.0 vanishes overnight. The 100 coins are gone and the 160 debt remains.` },
+      { l: `Pay the 60 coin repair from your coins`, req: (S) => S.coins >= 60, reqT: `Needs 60 coins`, setback: 1, coins: -60, out: `You pay 60 coins and the pump works again. No panic, because the cost was planned for.` },
+      { l: `Pay 60 for the repair and put 100 more on PumpGrain 2.0 (Leo's plan)`, req: (S) => S.coins >= 160, reqT: `Needs 160 coins`, coins: -160, flag: { chase: 1 }, out: `The pump is fixed, but PumpGrain 2.0 vanishes overnight. The extra 100 coins are gone.` },
       { l: `Delay the repair`, setback: 1, coins: -30, out: `The crops dry out while the club waits. Delay cost 30 coins.` }] }
   ] },
 { id: 'c7', area: 'Group decisions, groupthink and diversification', title: 'The unanimous vote',
