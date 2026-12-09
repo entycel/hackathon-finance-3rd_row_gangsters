@@ -41,7 +41,7 @@ const FUND_NAMES = { fund: 'Club Fund', loans: 'loans', upgrade: 'upgrades' };
 function fresh() {
   const g = Array.from({ length: N }, () => Array(N).fill(null));
   g[2][3] = { t: 'field', l: 1, crop: null, g: 0 }; g[3][2] = { t: 'field', l: 1, crop: null, g: 0 };
-  return { acad: {}, ac: { l: null, i: 0, p: 'list' }, sun: 5, sunT: Date.now(), dl: { day: '', q: 0, ev: 0, fm: 0, all: 0 }, animals: {}, inv: {}, coins: 100, xp: 0, trust: 50, ev: 0, infl: 1, save: 0, debt: 0, grid: g, ch: 0, st: 0, fl: {}, done: {}, tries: {},
+  return { acad: {}, ac: { l: null, i: 0, p: 'list' }, sun: 5, sunT: Date.now(), mk: { day: '', a: 0 }, dl: { day: '', q: 0, ev: 0, fm: 0, all: 0 }, animals: {}, inv: {}, coins: 100, xp: 0, trust: 50, ev: 0, infl: 1, save: 0, debt: 0, grid: g, ch: 0, st: 0, fl: {}, done: {}, tries: {},
     unl: { b: { field: 1 }, f: {}, c: { wheat: 1 }, a: {} }, news: {}, sum: null, sub: null, insp: null, tab: 'story', sel: 'field', seen: {} };
 }
 let S;
@@ -64,7 +64,10 @@ const count = (t) => cells().filter((o) => o.c.t === t).length;
 const zonesOpen = () => ZONES.filter((z) => S.ch >= z.ch).length;
 const stage = () => (zonesOpen() >= 4 ? 2 : zonesOpen() >= 2 ? 1 : 0);
 const unlCh = (kind, k) => { const i = CH.findIndex((c) => (c.unlock[kind] || []).includes(k)); return i < 0 ? 0 : i + 1; };
-const cost = (t, l = 1) => Math.round(B[t].cost * S.infl * l);
+const cost = (t, l = 1, m) => Math.round(B[t].cost * S.infl * l * (m === 'raw' ? 1 : m === 'up' ? (FX().upgrade || 1) : (FX().build || 1)));
+const seedCost = (k) => Math.round(CROPS[k].seed * (FX().seedFree && (S.animals.cow || S.animals.pig) ? 1 : (FX().seed || 1)));
+const animCost = (a) => { const f = FX().animal; return Math.round(ANIM[a].buy * (typeof f === 'number' ? f : f && f[a]) || ANIM[a].buy); };
+const sunCost = () => FX().sun || 1;
 const qBonus = () => Math.min(8, cells().reduce((s, o) => s + B[o.c.t].qb * o.c.l, 0));
 const netWorth = () => S.coins + S.save - S.debt;
 const loss = (n) => (count('barn') ? Math.round(n / 2) : n);
@@ -88,7 +91,7 @@ function finishChapter() {
   (ch.unlock.f || []).forEach((k) => { S.unl.f[k] = 1; items.push(`New feature: ${FUND_NAMES[k]}`); });
   ZONES.filter((z) => z.ch === S.ch + 1).forEach((z) => items.push(`New zone to explore: ${z.n}`));
   if (S.save > 0) { const r = 0.04, g = Math.round(S.save * r); S.save += g; items.push(`Club Savings earned ${fmt(g)} coins (${Math.round(r * 100)}%)`); }
-  if (S.debt > 0) { const g = Math.round(S.debt * 0.1); S.debt += g; items.push(`Your debt grew by ${fmt(g)} coins (10% interest)`); }
+  if (S.debt > 0) { const ir = 0.1 * (FX().loan || 1), g = Math.round(S.debt * ir); S.debt += g; items.push(`Your debt grew by ${fmt(g)} coins (${Math.round(ir * 100)}% interest)`); }
   if (ch.infl) { S.infl *= 1 + ch.infl; items.push(`Prices rose ${Math.round(ch.infl * 100)}%: new buildings cost more`); }
   S.sum = { title: ch.title, items }; S.ch++; S.st = 0;
 }
@@ -284,14 +287,33 @@ function renderFund() {
 }
 
 // ---- News (unlocks with the story) ----
+function mkToday() { return MARKET[dayNo() % MARKET.length]; }
+function marketHtml() {
+  const e = mkToday(), t = dkey(); if (S.mk.day !== t) S.mk = { day: t, a: 0 }; const done = S.mk.a;
+  return `<div class="card"><span class="tag fiction">🎭 Fictional game news · live today</span> <span class="small">${e.cat}</span><h3>📰 ${e.t}</h3>
+    <p><b>1. Check the source.</b> ${e.src}</p>
+    <p><b>2. Spot the hype.</b> ${e.leo}<br><span class="small">Maya: "What is the evidence, and how long will it last?" · Sam: "Who gains if we follow this?"</span></p>
+    <p><b>3. Write your view first, then talk.</b> <span class="small">Each member writes a guess and a reason before the group compares. Then answer for the club:</span></p>
+    <p><b>${e.q}</b></p>` + e.o.map((o, i) => `<button class="opt ${done && i === e.a ? 'ok' : ''}" data-m="${i}" ${done ? 'disabled' : ''}>${o}</button>`).join('') + (done ? `<p class="small">✅ ${e.w}</p>` : '<p class="small">Earn 6 coins for sound reasoning. The reward does not depend on whether the market makes you a profit.</p>') + `<p><b>4. Then act.</b> What it does today: ${e.eff}</p><p class="small">The effect lasts only today and prices return to normal tomorrow. These prices are consequences. They are not the score.</p></div>
+    <details class="lib"><summary>📚 All headlines the valley can print (one is live per day)</summary>${MARKET.map((m) => `<div class="card"><div class="mod">${m.cat}</div><b>${m.t}</b><p class="small">${m.eff}</p></div>`).join('')}</details>`;
+}
+function marketBind() {
+  const e = mkToday(); let tried = 0;
+  document.querySelectorAll('#tab-news [data-m]').forEach((b) => (b.onclick = () => {
+    if (S.mk.a) return; const i = +b.dataset.m;
+    if (i !== e.a) { tried++; b.classList.add('no'); b.disabled = true; toast('Not quite. Think about the evidence and try again.'); return; }
+    const c = tried ? 3 : 6; gain(c, 3); S.mk.a = 1; toast(`+${c} coins`); save(); render();
+  }));
+}
 function renderNews() {
   const list = NEWS.filter((n) => (n.les ? !!S.acad[n.les] : S.ch >= n.at)).reverse();
-  $('#tab-news').innerHTML = `<div class="card"><h3>Valley News</h3><p class="small">🎭 <b>Fictional game news</b> is invented for the game. 🔬 <b>Real research</b> is labelled, linked and comes with its limits. Answer the question under each story to earn coins and XP once.</p></div>` + list.map((n) => {
+  $('#tab-news').innerHTML = marketHtml() + `<div class="card"><h3>Valley News</h3><p class="small">🎭 <b>Fictional game news</b> is invented for the game. 🔬 <b>Real research</b> is labelled, linked and comes with its limits. Answer the question under each story to earn coins and XP once.</p></div>` + list.map((n) => {
     const done = S.news[n.id], body = typeof n.body === 'function' ? n.body(S) : n.body;
     return `<div class="card"><span class="tag ${n.kind}">${n.kind === 'research' ? '🔬 Real research' : '🎭 Fictional game news'}</span> <span class="small">${n.theme}</span><h3>${n.title}</h3><p>${body}</p>${n.link ? `<p class="small"><a href="${n.link}" target="_blank" rel="noopener">Read the original source</a></p>` : ''}<p><b>${n.q}</b></p>` +
       n.o.map((o, i) => `<button class="opt ${done ? (i === n.a ? 'ok' : '') : ''}" data-n="${n.id}" data-o="${i}" ${done ? 'disabled' : ''}>${o}</button>`).join('') + (done ? '<p class="small">✅ Answered</p>' : '') + '</div>';
   }).join('');
-  document.querySelectorAll('#tab-news .opt').forEach((b) => (b.onclick = () => {
+  marketBind();
+  document.querySelectorAll('#tab-news .opt[data-n]').forEach((b) => (b.onclick = () => {
     const n = NEWS.find((x) => x.id === b.dataset.n), i = +b.dataset.o;
     if (i !== n.a) { b.classList.add('no'); toast('Not quite. Check the evidence and try again.'); return; }
     S.news[n.id] = 1; gain(5, 5); toast('+5 coins, +5 XP'); save(); render();
@@ -311,52 +333,54 @@ function place(x, y) {
   const st = stage(); if (st && !S.seen[st]) { S.seen[st] = 1; toast(`🎉 Your farm is now a ${STAGES[st]}!`); }
   save(); render();
 }
-const priceOf = (k) => Math.round(GOODS[k].price * (1 + 0.1 * Math.min(3, count('shop'))));
+const priceOf = (k) => Math.max(1, Math.round(GOODS[k].price * (1 + 0.1 * Math.min(3, count('shop'))) * ((FX().sell || {})[k] || 1)));
 function tickSun() { const now = Date.now(); if (S.sun >= SUN_CAP) { S.sun = SUN_CAP; S.sunT = now; return; } const n = Math.floor((now - S.sunT) / SUN_MS); if (n > 0) { S.sun = Math.min(SUN_CAP, S.sun + n); S.sunT += n * SUN_MS; if (S.sun >= SUN_CAP) S.sunT = now; } }
 const sunIn = () => (S.sun >= SUN_CAP ? 0 : Math.max(1, Math.ceil((S.sunT + SUN_MS - Date.now()) / 60000)));
 const capOf = (a) => cells().filter((o) => HOME[o.c.t] === a).reduce((s, o) => s + ANIM[a].cap * o.c.l, 0);
 const animalsN = () => Object.values(S.animals).reduce((s, n) => s + n, 0);
 const animalCap = () => Object.keys(ANIM).reduce((s, a) => s + capOf(a), 0);
 const noSun = (n) => toast(`Needs ${n} ☀️ sunlight. It refills slowly, about every ${SUN_MS / 60000} minutes.`);
-function plantAt(x, y, k) { const c = S.grid[y][x], p = CROPS[k].seed; if (!c || c.crop) return; if (S.coins < p) return toast(`Seeds cost ${p} coins.`); S.coins -= p; c.crop = k; c.g = 0; save(); render(); }
-function growAt(x, y) { const c = S.grid[y][x]; if (!c || !c.crop) return; if (S.sun < 1) return noSun(1); S.sun--; c.g++; save(); render(); }
-function harvestAt(x, y) { const c = S.grid[y][x], d = CROPS[c.crop]; S.inv[d.out] = (S.inv[d.out] || 0) + c.l; toast(`Harvested ${c.l} ${d.n} ${d.icon}`); c.crop = null; c.g = 0; dTick('fm'); save(); render(); }
-function buyAnimal(a) { const d = ANIM[a]; if (!S.unl.a[a]) return; if ((S.animals[a] || 0) >= capOf(a)) return toast(`No room. Build or upgrade a ${B[d.home].name.toLowerCase()}.`); if (S.coins < d.buy) return toast(`A ${d.n.toLowerCase()} costs ${d.buy} coins.`); S.coins -= d.buy; S.animals[a] = (S.animals[a] || 0) + 1; save(); render(); }
+function plantAt(x, y, k) { const c = S.grid[y][x], p = seedCost(k); if (!c || c.crop) return; if (S.coins < p) return toast(`Seeds cost ${p} coins.`); S.coins -= p; c.crop = k; c.g = 0; save(); render(); }
+function growAt(x, y) { const c = S.grid[y][x]; if (!c || !c.crop) return; const sc = sunCost(); if (S.sun < sc) return noSun(sc); S.sun -= sc; c.g++; save(); render(); }
+function harvestAt(x, y) { const c = S.grid[y][x], d = CROPS[c.crop]; const u = stoch(c.l * ((FX().yield || {})[c.crop] || 1)); S.inv[d.out] = (S.inv[d.out] || 0) + u; toast(u ? `Harvested ${u} ${d.n} ${d.icon}` : `The ${d.n.toLowerCase()} failed today (see the news)`); c.crop = null; c.g = 0; dTick('fm'); save(); render(); }
+function buyAnimal(a) { const d = ANIM[a]; if (!S.unl.a[a]) return; if ((S.animals[a] || 0) >= capOf(a)) return toast(`No room. Build or upgrade a ${B[d.home].name.toLowerCase()}.`); if (S.coins < animCost(a)) return toast(`A ${d.n.toLowerCase()} costs ${animCost(a)} coins.`); S.coins -= animCost(a); S.animals[a] = (S.animals[a] || 0) + 1; save(); render(); }
 function feedAll(a) {
-  const d = ANIM[a], have = S.animals[a] || 0; if (!have) return toast(`You have no ${d.n.toLowerCase()}s yet.`);
-  let k = have; for (const [f, n] of Object.entries(d.feed)) k = Math.min(k, Math.floor((S.inv[f] || 0) / n));
-  if (k < 1) return toast(`Needs ${Object.entries(d.feed).map(([f, n]) => `${n} ${GOODS[f].n}`).join(' + ')} per animal. Grow some first.`);
-  for (const [f, n] of Object.entries(d.feed)) S.inv[f] -= n * k; S.inv[d.out] = (S.inv[d.out] || 0) + k; toast(`Collected ${k} ${GOODS[d.out].n} ${GOODS[d.out].icon}`); dTick('fm'); save(); render();
+  const d = ANIM[a], have = S.animals[a] || 0, fm = FX().feed || 1, fd = Object.entries(d.feed).map(([f, n]) => [f, Math.max(1, Math.ceil(n * fm))]); if (!have) return toast(`You have no ${d.n.toLowerCase()}s yet.`);
+  let k = have; for (const [f, n] of fd) k = Math.min(k, Math.floor((S.inv[f] || 0) / n));
+  if (k < 1) return toast(`Needs ${fd.map(([f, n]) => `${n} ${GOODS[f].n}`).join(' + ')} per animal. Grow some first.`);
+  const om = (FX().out || {})[d.out], noCool = !cells().some((o) => o.c.t === 'barn' && o.c.l >= 2), u = stoch(k * (om && (!FX().cool || noCool) ? om : 1));
+  for (const [f, n] of fd) S.inv[f] -= n * k; S.inv[d.out] = (S.inv[d.out] || 0) + u; toast(`Collected ${u} ${GOODS[d.out].n} ${GOODS[d.out].icon}`); dTick('fm'); save(); render();
 }
 function sell(k) { const n = S.inv[k] || 0; if (!n) return; const v = n * priceOf(k); S.coins += v; S.inv[k] = 0; toast(`Sold ${n} ${GOODS[k].n} for ${v} coins`); save(); render(); }
 function renderInv() {
   const items = Object.entries(S.inv).filter(([, n]) => n > 0);
   $('#inv').innerHTML = items.length ? items.map(([k, n]) => `<div class="row"><span>${GOODS[k].icon} ${GOODS[k].n} × ${n}</span><button class="btn ghost" data-s="${k}">Sell · ${n * priceOf(k)}</button></div>`).join('') + `<p class="small">Feed animals with crops before selling them. Prices are fixed. Goods are limited by sunlight, which refills slowly.</p>` : `<p class="small">Nothing stored yet. Plant a crop, grow it with ☀️ sunlight, then harvest.</p>`;
+  $('#inv').insertAdjacentHTML('afterbegin', `<div class="note" style="margin-top:0">📰 <b>Today (fictional):</b> ${mkToday().t}<br><span class="small">${mkToday().eff} See the News tab to decide with the club.</span></div>`);
   $('#inv').querySelectorAll('[data-s]').forEach((b) => (b.onclick = () => sell(b.dataset.s)));
 }
 function upgradeAt(x, y) {
   const c = S.grid[y][x]; if (!c || c.l >= 3) return;
   if (c.l >= 2 && level() < 3) return toast('Level 3 needs player level 3. Earn XP from lessons.');
-  const p = cost(c.t, c.l), sc = c.l >= 2 ? 2 : 0; if (S.coins < p) return toast(`Needs ${fmt(p)} coins.`); if (S.sun < sc) return noSun(sc);
+  const p = cost(c.t, c.l, 'up'), sc = c.l >= 2 ? 2 : 0; if (S.coins < p) return toast(`Needs ${fmt(p)} coins.`); if (S.sun < sc) return noSun(sc);
   S.coins -= p; S.sun -= sc; c.l++; save(); render();
 }
-function demolishAt(x, y) { const c = S.grid[y][x]; if (!c) return; S.coins += Math.round(cost(c.t, c.l) * 0.5); S.grid[y][x] = null; S.insp = null; save(); render(); }
+function demolishAt(x, y) { const c = S.grid[y][x]; if (!c) return; S.coins += Math.round(cost(c.t, c.l, 'raw') * 0.5); S.grid[y][x] = null; S.insp = null; save(); render(); }
 function renderInsp() {
   const el = $('#insp'), q = S.insp, c = q && S.grid[q[1]][q[0]];
   if (!c) { el.innerHTML = ''; S.insp = null; return; }
-  const d = B[c.t], up = S.unl.f.upgrade, max = c.l >= 3, p = cost(c.t, c.l);
+  const d = B[c.t], up = S.unl.f.upgrade, max = c.l >= 3, p = cost(c.t, c.l, 'up');
   let work = '';
   if (c.t === 'field') {
     const def = CROPS[c.crop];
-    work = !c.crop ? Object.entries(CROPS).filter(([k]) => S.unl.c[k]).map(([k, o]) => `<button class="btn big" data-plant="${k}" style="margin-bottom:8px">${o.icon} Plant ${o.n} · ${o.seed} coins</button><p class="small" style="margin:-4px 0 8px">Needs ${o.need} ☀️ to grow. Sells for ${priceOf(o.out)} each.</p>`).join('')
-      : c.g < def.need ? `<div class="bar2"><i style="width:${c.g / def.need * 100}%"></i></div><button class="btn blue big" id="wt" style="margin:8px 0">Grow · 1 ☀️ (${c.g}/${def.need})</button>`
+    work = !c.crop ? Object.entries(CROPS).filter(([k]) => S.unl.c[k]).map(([k, o]) => `<button class="btn big" data-plant="${k}" style="margin-bottom:8px">${o.icon} Plant ${o.n} · ${seedCost(k)} coins</button><p class="small" style="margin:-4px 0 8px">Needs ${o.need} ☀️ to grow. Sells for ${priceOf(o.out)} each.</p>`).join('')
+      : c.g < def.need ? `<div class="bar2"><i style="width:${c.g / def.need * 100}%"></i></div><button class="btn blue big" id="wt" style="margin:8px 0">Grow · ${sunCost()} ☀️ (${c.g}/${def.need})</button>`
       : `<button class="btn big" id="hv" style="margin:8px 0">${def.icon} Harvest · +${c.l} ${def.n}</button>`;
   } else if (HOME[c.t]) {
     const a = HOME[c.t], d2 = ANIM[a], have = S.animals[a] || 0, cap = capOf(a), feed = Object.entries(d2.feed).map(([k, n]) => `${n} ${GOODS[k].icon}`).join(' + ');
-    work = `<div class="note" style="margin-top:0">${d2.icon} ${d2.n}s housed: <b>${have} / ${cap}</b></div>` + (S.unl.a[a] ? `<button class="btn big" data-buy="${a}" ${have >= cap ? 'disabled' : ''} style="margin-bottom:8px">Buy ${d2.n.toLowerCase()} · ${d2.buy} coins</button><button class="btn blue big" data-feed="${a}" style="margin-bottom:8px">Feed all · ${feed} each → ${GOODS[d2.out].icon}</button>` : `<p class="small">${d2.n}s become available later in the story.</p>`);
+    work = `<div class="note" style="margin-top:0">${d2.icon} ${d2.n}s housed: <b>${have} / ${cap}</b></div>` + (S.unl.a[a] ? `<button class="btn big" data-buy="${a}" ${have >= cap ? 'disabled' : ''} style="margin-bottom:8px">Buy ${d2.n.toLowerCase()} · ${animCost(a)} coins</button><button class="btn blue big" data-feed="${a}" style="margin-bottom:8px">Feed all · ${feed} each → ${GOODS[d2.out].icon}</button>` : `<p class="small">${d2.n}s become available later in the story.</p>`);
   }
   el.innerHTML = `<div class="card"><h3>${d.icon} ${d.name}</h3>${work}<div class="note" style="text-align:center;font-weight:800">Level ${c.l}${max ? ' (highest)' : ` → ${c.l + 1}`}</div><p class="small" style="margin-top:0">${d.info}</p>` +
-    (up ? `<button class="btn big" id="ug" ${max ? 'disabled' : ''}>${max ? 'Fully upgraded' : `Upgrade · ${fmt(p)} coins${c.l >= 2 ? ' + 2 ☀️' : ''}`}</button><button class="btn ghost big" id="dm" style="margin-top:8px">Demolish · refund ${fmt(cost(c.t, c.l) * 0.5)}</button>` : '<p class="small">Upgrades unlock later in the story.</p>') + '</div>';
+    (up ? `<button class="btn big" id="ug" ${max ? 'disabled' : ''}>${max ? 'Fully upgraded' : `Upgrade · ${fmt(p)} coins${c.l >= 2 ? ' + 2 ☀️' : ''}`}</button><button class="btn ghost big" id="dm" style="margin-top:8px">Demolish · refund ${fmt(cost(c.t, c.l, 'raw') * 0.5)}</button>` : '<p class="small">Upgrades unlock later in the story.</p>') + '</div>';
   el.querySelectorAll('[data-plant]').forEach((b) => (b.onclick = () => plantAt(q[0], q[1], b.dataset.plant)));
   if ($('#wt')) $('#wt').onclick = () => growAt(q[0], q[1]); el.querySelectorAll('[data-buy]').forEach((b) => (b.onclick = () => buyAnimal(b.dataset.buy))); el.querySelectorAll('[data-feed]').forEach((b) => (b.onclick = () => feedAll(b.dataset.feed))); if ($('#hv')) $('#hv').onclick = () => harvestAt(q[0], q[1]);
   if (up) { $('#ug').onclick = () => upgradeAt(q[0], q[1]); $('#dm').onclick = () => demolishAt(q[0], q[1]); }
@@ -527,8 +551,8 @@ function renderFarm() {
   const lock = (n, icon, why) => `<div class="bld locked"><b>🔒 ${icon} ${n}</b><small>${why}</small></div>`;
   const chTxt = (k, kind) => { const c = unlCh(kind, k); return c ? `Unlocks after chapter ${c}` : 'Locked'; };
   $('#palette').innerHTML = '<h4 class="ph">Buildings</h4>' + Object.entries(B).map(([k, d]) => S.unl.b[k] ? `<button class="bld ${S.sel === k ? 'sel' : ''}" data-k="${k}"><b>${d.icon} ${d.name}</b>🪙 ${fmt(cost(k))}${d.sun ? ` · ☀️ ${d.sun}` : ''}<br><small>${d.info}</small></button>` : lock(d.name, d.icon, `${chTxt(k, 'b')}<br>${d.info}`)).join('') +
-    '<h4 class="ph">Crops (plant them in a crop plot)</h4>' + Object.entries(CROPS).map(([k, d]) => S.unl.c[k] ? `<div class="bld open"><b>${d.icon} ${d.n}</b>🪙 ${d.seed} seed · ☀️ ${d.need} to grow<br><small>Sells for ${priceOf(d.out)}</small></div>` : lock(d.n, d.icon, chTxt(k, 'c'))).join('') +
-    '<h4 class="ph">Animals (buy them in their home)</h4>' + Object.entries(ANIM).map(([k, d]) => S.unl.a[k] ? `<div class="bld open"><b>${d.icon} ${d.n}</b>🪙 ${d.buy} · home: ${B[d.home].name}<br><small>Fed with crops, gives ${GOODS[d.out].n.toLowerCase()}</small></div>` : lock(d.n + 's', d.icon, chTxt(k, 'a'))).join('');
+    '<h4 class="ph">Crops (plant them in a crop plot)</h4>' + Object.entries(CROPS).map(([k, d]) => S.unl.c[k] ? `<div class="bld open"><b>${d.icon} ${d.n}</b>🪙 ${seedCost(k)} seed · ☀️ ${d.need} to grow<br><small>Sells for ${priceOf(d.out)}</small></div>` : lock(d.n, d.icon, chTxt(k, 'c'))).join('') +
+    '<h4 class="ph">Animals (buy them in their home)</h4>' + Object.entries(ANIM).map(([k, d]) => S.unl.a[k] ? `<div class="bld open"><b>${d.icon} ${d.n}</b>🪙 ${animCost(k)} · home: ${B[d.home].name}<br><small>Fed with crops, gives ${GOODS[d.out].n.toLowerCase()}</small></div>` : lock(d.n + 's', d.icon, chTxt(k, 'a'))).join('');
   $('#palette').querySelectorAll('[data-k]').forEach((b) => (b.onclick = () => { S.sel = b.dataset.k; S.insp = null; renderFarm(); renderInsp(); draw(); }));
   renderInsp(); renderInv();
 }
