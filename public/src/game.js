@@ -121,7 +121,7 @@ function dailyBind() {
     const c = tried ? 4 : 8; gain(c, tried ? 5 : 10); S.dl.q = 1; dTick('q'); toast(`+${c} coins, +${tried ? 5 : 10} XP`); save(); render();
   });
 }
-function renderStory() { renderStory0(); const el = $('#tab-story'); el.insertAdjacentHTML('afterbegin', `<div class="xpline">⭐ <b>${S.xp} XP</b> · ${RANKS[level() - 1]}</div>` + dailyHtml()); dailyBind(); }
+function renderStory() { renderStory0(); const el = $('#tab-story'); el.insertAdjacentHTML('afterbegin', dailyHtml()); dailyBind(); }
 function renderStory0() {
   const el = $('#tab-story');
   if (S.sum) {
