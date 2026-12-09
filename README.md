@@ -1,23 +1,25 @@
-# Coin Valley
+# Harvest Club
 
-Hackathon app · MNG304 Topic 10 · F4 "Money basics nobody taught us"
+Hackathon app · MNG304 Topic 08 · F3 "Investing because TikTok said so"
 
-A Duolingo-style learning path joined to an isometric city-builder. Players learn money basics, earn XP and coins, and grow a small farm into a town and then a city.
+Question: how might we help a group of young people make investment decisions together based on evidence, not hype?
 
-## Who it is for
-Young people (18–29) getting ready for a first job or flat.
+## What it is
+A story game. A young investment club grows a farm into a town and then a city. Each chapter teaches one idea through a situation the club meets, then asks the player to decide.
 
-## What the app does
-- Learn: short lessons and quizzes (`public/src/lessons.js`). Answers earn XP and coins. Levels unlock buildings.
-- City: build, upgrade and demolish on an 8x8 isometric map. Stages: Farm, Town (pop 10), City (pop 40).
-- Money: budget slider (auto-save), savings with compound interest, loans, three assets with different risk.
-- Simulated economy: monthly income and upkeep, inflation, random events, emergency loans when cash runs out.
-- Goal: City stage and 10,000 net worth.
+- Theory: decisions under risk and uncertainty; overconfidence, herding and confirmation bias; group decisions and groupthink; hypotheses and evidence.
+- Practical topics: saving, inflation, compound interest, borrowing, diversification, scams.
+- Chapters unlock in order. Buildings, upgrades and the Club Fund appear only after the chapter that unlocks them.
+- No month skipping, no passive income. Coins come from quizzes, evidence checks and reasoning.
+- Reasoning rewards depend on how well the player explains a decision, never on which option pays off. Outcomes are consequences only, and one risky bet pays off by luck on purpose.
+- News unlocks with the story. Fictional news is labelled. Real research is labelled, linked and shown with its limits.
+
+## Research used (checked against the original pages)
+- FINRA Foundation and CFA Institute (2023): US Gen Z aged 18 to 25. 48% learn mainly via social media, 50% made an investment driven by FOMO, 56% own some investments.
+- Euronews, 13 Aug 2026, on a BrokerListings.com analysis of 150 popular finance TikToks: over 70% of creators showed no clear qualifications, over 60% of videos did not explain risks well. Small sample from a broker comparison site. Region and date not stated.
 
 ## Run
-Open `public/index.html` in a browser. No build step, no backend, no dependencies. Progress saves in localStorage.
+Open `public/index.html`. No build step, backend or dependencies. Progress saves in localStorage. Deployed as static assets with `wrangler.jsonc`.
 
-## Content rule
-Lesson text must not invent tax rates or laws. Example amounts are labelled as examples. Starter lessons are placeholders for the team's full lesson set.
-
-All data in this app is invented example data.
+## Content rules
+No invented tax rates or laws. People, products, prices and news in the game are fictional. This is education, not financial advice, and no real money is involved.
