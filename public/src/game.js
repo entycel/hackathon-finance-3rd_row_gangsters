@@ -544,6 +544,7 @@ function render() {
   if (S.tab === 'fund' && !S.unl.f.fund) S.tab = 'story';
   tickSun(); renderTop(); renderNav();
   document.querySelectorAll('.tab').forEach((e) => e.classList.toggle('on', e.id === 'tab-' + S.tab));
+  document.querySelectorAll('.tab').forEach((e) => { if (e.id !== 'tab-' + S.tab && e.id !== 'tab-farm') e.innerHTML = ''; });
   if (S.tab === 'story') renderStory(); if (S.tab === 'academy') renderAcademy(); if (S.tab === 'farm') { renderFarm(); draw(); } if (S.tab === 'fund') renderFund(); if (S.tab === 'news') renderNews();
 }
 function tab(t) { S.tab = t; render(); }
