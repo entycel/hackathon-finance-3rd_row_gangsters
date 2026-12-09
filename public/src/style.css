@@ -1,9 +1,9 @@
 :root{--dk:#1f3d24;--dk2:#2f5d2f;--cream:#fbf1d9;--cream2:#f3e3b8;--edge:#d8c08a;--ink:#2b3a1f;--mut:#7b6b45;--gold:#e9b53b;--b:#2f7fb5;--r:#b5382a;--line:#e2d3a8}
 *{box-sizing:border-box}
 html{background:#4d8a2c}
-body{margin:0;font:16px/1.45 "Baloo 2","Fredoka","Trebuchet MS","Segoe UI",system-ui,sans-serif;color:var(--ink);padding:64px 0 86px;min-height:100vh}
+body{margin:0;font:16px/1.45 "Baloo 2","Fredoka","Trebuchet MS","Segoe UI",system-ui,sans-serif;color:var(--ink);padding:0 0 86px;min-height:100vh}
 #bg{position:fixed;inset:0;width:100%;height:100%;z-index:-1}
-.top{position:fixed;top:0;left:0;right:0;z-index:6;background:linear-gradient(#27492b,var(--dk));border-bottom:3px solid #16301a;display:flex;justify-content:space-between;align-items:center;padding:8px 18px;flex-wrap:wrap;gap:8px;color:#fff6dc;box-shadow:0 3px 10px #0005}
+.top{position:sticky;top:0;z-index:6;background:linear-gradient(#27492b,var(--dk));border-bottom:3px solid #16301a;display:flex;justify-content:space-between;align-items:center;padding:8px 18px;flex-wrap:wrap;gap:8px;color:#fff6dc;box-shadow:0 3px 10px #0005}
 .brand{font-weight:800;font-size:23px;letter-spacing:.2px}.brand small{color:#cfe0b0;font-weight:700;font-size:13px;margin-left:8px}
 .pill{background:#0003;border:2px solid #ffffff22;border-radius:14px;padding:3px 12px;font-weight:800;margin-left:8px;color:#fff6dc}
 .pill.coin{color:#ffd966}
@@ -65,3 +65,20 @@ details.lib{margin-top:10px;color:#fff6dc}details.lib summary{cursor:pointer;fon
 #insp .card{margin:0}
 @media(max-width:780px){.cityrow{grid-template-columns:1fr}}
 #tab-story{max-width:780px;margin:0 auto}
+
+.stats{display:flex;align-items:center;gap:6px;flex-wrap:nowrap}
+.stats .pill{margin-left:0;white-space:nowrap}
+@media(max-width:600px){
+  .top{padding:6px 10px;gap:4px}
+  .brand{font-size:18px}.brand small{display:none}
+  .stats{gap:4px}.stats .pill{font-size:13px;padding:2px 7px;border-radius:12px}
+  #xp{font-size:0}#xp:before{content:attr(data-s);font-size:13px}
+  .mini{margin-left:2px;padding:2px 6px}
+  main{padding:10px}
+  h2{font-size:24px}.chap h2{font-size:21px}
+  .card{padding:12px 14px;border-radius:18px}
+  .opt{font-size:16px}.bub{font-size:16px}.av{width:46px;height:46px;font-size:28px}
+  .bar button{font-size:20px}.bar button span{font-size:11px}
+  .cityrow{gap:10px}
+  canvas#c{width:140%;max-width:none;margin-left:-20%}
+}
