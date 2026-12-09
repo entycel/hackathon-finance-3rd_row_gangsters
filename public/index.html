@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Coin Valley · learn money by building</title>
+<link rel="stylesheet" href="src/style.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">🌱 Coin Valley <small id="stage"></small></div>
+  <div class="stats">
+    <span class="pill" title="Month">📅 <b id="month">1</b></span>
+    <span class="pill" title="XP">⭐ <b id="xp">0</b></span>
+    <span class="pill coin" title="Coins">🪙 <b id="coins">0</b></span>
+  </div>
+</header>
+<main>
+  <section id="tab-learn" class="tab"></section>
+  <section id="tab-city" class="tab">
+    <div class="cityrow">
+      <div class="canvaswrap"><canvas id="c" width="640" height="360"></canvas><div id="tip" class="tip"></div></div>
+      <aside>
+        <div class="card"><h3>Build</h3><div id="palette"></div></div>
+        <div class="card"><h3>Month</h3>
+          <button id="next" class="btn big">Next month ▶</button>
+          <label class="auto"><input type="checkbox" id="auto"> Auto (6s)</label>
+          <div id="report" class="small"></div>
+        </div>
+      </aside>
+    </div>
+  </section>
+  <section id="tab-money" class="tab"></section>
+  <section id="tab-log" class="tab"><div class="card"><h3>News &amp; log</h3><ul id="log"></ul></div></section>
+</main>
+<nav class="bar">
+  <button data-tab="learn">📚<span>Learn</span></button>
+  <button data-tab="city">🏙️<span>City</span></button>
+  <button data-tab="money">🏦<span>Money</span></button>
+  <button data-tab="log">📰<span>News</span></button>
+</nav>
+<div id="toast" class="toast"></div>
+<script src="src/lessons.js"></script>
+<script src="src/game.js"></script>
+</body>
+</html>
