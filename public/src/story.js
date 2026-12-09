@@ -71,8 +71,8 @@ window.CHAPTERS = [
       { l: `Check the germination rate first`, coins: 0, flag: { checked: 1 }, out: `Dana checks the seed data. Average seeds at an average price. You buy normal seeds elsewhere at the normal price.` },
       { l: `Ignore it`, coins: 0, out: `Nothing lost, nothing learned. Leo sulks a little.` } ] }
   ] },
-{ id: 'c5', area: 'Hypotheses and evidence', title: 'The influencer with a hot token', req: { stage: 1, t: 'Expand your homestead into a Village farm (22 plots of land) before the Valley Fair.' },
-  unlock: { b: ['library', 'coop'], c: ['pumpkin'], a: ['chicken'] },
+{ id: 'c5', area: 'Hypotheses and evidence', title: 'The influencer with a hot token',
+  unlock: { b: ['coop'], c: ['pumpkin'], a: ['chicken'] },
   steps: [
     { k: 'say', who: 'narr', t: `Valley Fair week. Kai, a lifestyle influencer with 900,000 followers (fictional), posts a video about a new token called PumpGrain.` },
     { k: 'say', who: 'kai', t: `I turned 100 coins into 1,000 in ONE week with PumpGrain! 🚀 Only 24 hours left to get in. Don't be the one who missed it. Not financial advice 😉 (#sponsored, in tiny text)` },
@@ -127,7 +127,7 @@ window.CHAPTERS = [
       { l: `Delay the repair`, setback: 1, coins: -30, out: `The crops dry out while the club waits. Delay cost 30 coins.` }] }
   ] },
 { id: 'c7', area: 'Group decisions, groupthink and diversification', title: 'The unanimous vote',
-  unlock: { b: ['square', 'bank', 'sheep'], a: ['sheep'] },
+  unlock: { b: ['sheep'], a: ['sheep'] },
   steps: [
     { k: 'say', who: 'sam', t: `Club vote: put ALL our spare coins into the Valley Silo Fund. It's the farm's future.` },
     { k: 'say', who: 'leo', t: `Yes! Obviously yes.` },
@@ -145,8 +145,8 @@ window.CHAPTERS = [
       { l: `Diversify: split 60 coins across 4 different things`, req: (S) => S.coins >= 60, reqT: `Needs 60 coins`, coins: 0, flag: { tower: 'div' }, out: `One part falls, two rise slightly, one stays flat. No jackpot, no disaster: you end where you started.` },
       { l: `Hold a written vote and a devil's advocate round first`, coins: 0, flag: { tower: 'wait' }, out: `Dana presents the case against, Sam the case for. The club agrees to diversify when it can.` }] }
   ] },
-{ id: 'c8', area: 'Scams and the final test', title: 'The guaranteed message', req: { stage: 2, t: 'Expand your village into a Grand farm (28 plots of land) before the final test.' },
-  unlock: { b: ['tower', 'pigsty'], a: ['pig'] },
+{ id: 'c8', area: 'Scams and the final test', title: 'The guaranteed message',
+  unlock: { b: ['pigsty'], a: ['pig'] },
   steps: [
     { k: 'say', who: 'narr', t: `The grand farm's hall opens. A direct message arrives for the whole club.` },
     { k: 'say', who: 'dm', t: `GUARANTEED 20% return EVERY WEEK. Limited spots! Send 50 coins to unlock withdrawals. Keep this private.` },

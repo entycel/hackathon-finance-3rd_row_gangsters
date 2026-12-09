@@ -1,7 +1,7 @@
 'use strict';
 // FarmFolio: an investment-club story where coins come from learning, evidence and reasoning.
 // There is no passive income and no time skipping. No backend, no dependencies.
-const N = 10, KEY = 'farmfolio.v1';
+const N = 14, KEY = 'farmfolio.v1';
 const $ = (s) => document.querySelector(s);
 const fmt = (n) => Math.round(n).toLocaleString('en');
 const CH = CHAPTERS;
@@ -14,12 +14,10 @@ const B = {
   coop:    { name: 'Chicken coop', icon: '🐔', cost: 80, pop: 0, qb: 0, col: '#c99a5c', draw: 'coop',     info: 'Houses 4 chickens per level.' },
   pigsty:  { name: 'Pigsty',      icon: '🐖', cost: 110, sun: 2, pop: 0, qb: 0, col: '#c99a5c', draw: 'pig',      info: 'Houses 2 pigs per level.' },
   sheep:   { name: 'Sheep pen',   icon: '🐑', cost: 120, sun: 1, pop: 0, qb: 0, col: '#c99a5c', draw: 'sheep',    info: 'Houses 3 sheep per level.' },
-  library: { name: 'Research library', icon: '📚', cost: 120, sun: 2, pop: 0, qb: 0, col: '#6b8fd6', draw: 'bank', info: '+3 coins per evidence card you open.' },
-  square:  { name: 'Village green', icon: '🌳', cost: 100, sun: 1, pop: 0, qb: 0, col: '#4caf50', draw: 'park',     info: 'Shows devil\'s-advocate tips in group decisions.' },
-  bank:    { name: 'Club bank',   icon: '🏦', cost: 150, sun: 3, pop: 0, qb: 0, col: '#cfd8dc', draw: 'bank',     info: '+2% savings interest per chapter.' },
-  tower:   { name: 'Grand silo',  icon: '🏗️', cost: 300, sun: 6, pop: 0, qb: 0, col: '#7e57c2', draw: 'tower',    info: 'A landmark for your grand farm.' }
 };
-const STAGES = ['Homestead', 'Village farm', 'Grand farm'], STAGE_LAND = [0, 22, 28], LAND0 = 16;
+const STAGES = ['Homestead', 'Village farm', 'Grand farm'];
+const ZONES = [{ n: 'Home meadow', x: 0, y: 0, ch: 0 }, { n: 'Orchard', x: 7, y: 0, ch: 2 }, { n: 'Pasture', x: 0, y: 7, ch: 4 }, { n: 'Riverside', x: 7, y: 7, ch: 6 }];
+const zoneOf = (x, y) => ZONES[(y >= 7 ? 2 : 0) + (x >= 7 ? 1 : 0)], zoneOpen = (x, y) => S.ch >= zoneOf(x, y).ch, isWater = (x, y) => x >= 7 && y >= 7 && (x + y === 19 || x + y === 20);
 // Farm loop: coins from learning buy plots, seeds, animals and homes. Sunlight (slow real-time refill, capped) grows crops and pays for bigger builds.
 const SUN_CAP = 12, SUN_MS = 15 * 60000;
 const CROPS = {
@@ -42,15 +40,16 @@ const FUND_NAMES = { fund: 'Club Fund', loans: 'loans', upgrade: 'upgrades' };
 // ---- State ----
 function fresh() {
   const g = Array.from({ length: N }, () => Array(N).fill(null));
-  g[5][4] = { t: 'field', l: 1, crop: null, g: 0 }; g[4][5] = { t: 'field', l: 1, crop: null, g: 0 }; const own = {}; for (let y = 3; y < 7; y++) for (let x = 3; x < 7; x++) own[x + ',' + y] = 1;
-  return { acad: {}, ac: { l: null, i: 0, p: 'list' }, sun: 5, sunT: Date.now(), dl: { day: '', q: 0, ev: 0, fm: 0, all: 0 }, own, animals: {}, inv: {}, coins: 100, xp: 0, trust: 50, ev: 0, infl: 1, save: 0, debt: 0, grid: g, ch: 0, st: 0, fl: {}, done: {}, tries: {},
+  g[2][3] = { t: 'field', l: 1, crop: null, g: 0 }; g[3][2] = { t: 'field', l: 1, crop: null, g: 0 };
+  return { acad: {}, ac: { l: null, i: 0, p: 'list' }, sun: 5, sunT: Date.now(), dl: { day: '', q: 0, ev: 0, fm: 0, all: 0 }, animals: {}, inv: {}, coins: 100, xp: 0, trust: 50, ev: 0, infl: 1, save: 0, debt: 0, grid: g, ch: 0, st: 0, fl: {}, done: {}, tries: {},
     unl: { b: { field: 1 }, f: {}, c: { wheat: 1 }, a: {} }, news: {}, sum: null, sub: null, insp: null, tab: 'story', sel: 'field', seen: {} };
 }
 let S;
 try { S = JSON.parse(localStorage.getItem(KEY)); } catch (e) { S = null; }
 if (!S || !S.grid) S = fresh();
 { const D = fresh(); for (const k in D) if (S[k] === undefined) S[k] = D[k]; S.unl.c = S.unl.c || { wheat: 1 }; if (S.tab === 'city') S.tab = 'farm';
-  if (S.grid.length < N) { const old = S.grid, ng = Array.from({ length: N }, () => Array(N).fill(null)), own = {}; old.forEach((r, y) => r.forEach((c, x) => { if (c && c.t !== 'house') { ng[y + 1][x + 1] = c; own[(x + 1) + ',' + (y + 1)] = 1; } })); for (let y = 2; y < 8; y++) for (let x = 2; x < 8; x++) own[x + ',' + y] = 1; S.grid = ng; S.own = own; }
+  if (S.grid.length < N) { const old = S.grid, ng = Array.from({ length: N }, () => Array(N).fill(null)); old.forEach((r, y) => r.forEach((c, x) => { if (c) ng[y][x] = c; })); S.grid = ng; } delete S.own;
+  [['library', 60], ['square', 50], ['bank', 75], ['tower', 150]].forEach(([t, v]) => { S.grid.forEach((r) => r.forEach((c, i) => { if (c && c.t === t) { r[i] = null; S.coins += v; } })); delete S.unl.b[t]; });
   S.grid.forEach((r) => r.forEach((c, i) => { if (c && c.t === 'house') r[i] = null; })); delete S.unl.b.house; delete S.streak; delete S.best; delete S.last;
   S.unl.a = S.unl.a || {}; S.animals = S.animals || {}; S.dl = S.dl || { day: '', q: 0, ev: 0, fm: 0, all: 0 };
   if (S.unl.b.cowpen) { delete S.unl.b.cowpen; S.unl.a.cow = 1; }
@@ -62,10 +61,9 @@ const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch
 const level = () => Math.min(RANKS.length, Math.floor(S.xp / 80) + 1);
 const cells = () => S.grid.flatMap((r, y) => r.map((c, x) => c && { c, x, y }).filter(Boolean));
 const count = (t) => cells().filter((o) => o.c.t === t).length;
-const landN = () => Object.keys(S.own).length, owned = (x, y) => !!S.own[x + ',' + y], landPrice = () => 8 + 2 * Math.max(0, landN() - LAND0);
-const stage = () => (landN() >= STAGE_LAND[2] ? 2 : landN() >= STAGE_LAND[1] ? 1 : 0);
+const zonesOpen = () => ZONES.filter((z) => S.ch >= z.ch).length;
+const stage = () => (zonesOpen() >= 4 ? 2 : zonesOpen() >= 2 ? 1 : 0);
 const unlCh = (kind, k) => { const i = CH.findIndex((c) => (c.unlock[kind] || []).includes(k)); return i < 0 ? 0 : i + 1; };
-function buyLand(x, y) { if (owned(x, y)) return; const p = landPrice(); if (S.coins < p) return toast(`This plot costs ${p} coins. Earn more from lessons and evidence.`); S.coins -= p; S.own[x + ',' + y] = 1; const st = stage(); if (st && !S.seen[st]) { S.seen[st] = 1; toast(`🎉 Your farm is now a ${STAGES[st]}!`); } save(); render(); }
 const cost = (t, l = 1) => Math.round(B[t].cost * S.infl * l);
 const qBonus = () => Math.min(8, cells().reduce((s, o) => s + B[o.c.t].qb * o.c.l, 0));
 const netWorth = () => S.coins + S.save - S.debt;
@@ -88,7 +86,8 @@ function finishChapter() {
   (ch.unlock.a || []).forEach((k) => { S.unl.a[k] = 1; items.push(`Animals you can now buy: ${ANIM[k].icon} ${ANIM[k].n}s`); });
   (ch.unlock.b || []).forEach((k) => { S.unl.b[k] = 1; items.push(`New building: ${B[k].icon} ${B[k].name}`); });
   (ch.unlock.f || []).forEach((k) => { S.unl.f[k] = 1; items.push(`New feature: ${FUND_NAMES[k]}`); });
-  if (S.save > 0) { const r = 0.04 + 0.02 * Math.min(3, count('bank')), g = Math.round(S.save * r); S.save += g; items.push(`Club Savings earned ${fmt(g)} coins (${Math.round(r * 100)}%)`); }
+  ZONES.filter((z) => z.ch === S.ch + 1).forEach((z) => items.push(`New zone to explore: ${z.n}`));
+  if (S.save > 0) { const r = 0.04, g = Math.round(S.save * r); S.save += g; items.push(`Club Savings earned ${fmt(g)} coins (${Math.round(r * 100)}%)`); }
   if (S.debt > 0) { const g = Math.round(S.debt * 0.1); S.debt += g; items.push(`Your debt grew by ${fmt(g)} coins (10% interest)`); }
   if (ch.infl) { S.infl *= 1 + ch.infl; items.push(`Prices rose ${Math.round(ch.infl * 100)}%: new buildings cost more`); }
   S.sum = { title: ch.title, items }; S.ch++; S.st = 0;
@@ -143,11 +142,7 @@ function renderStory0() {
   }
   const ch = CH[S.ch], step = ch.steps[S.st];
   const head = `${dots}<div class="chap"><span class="mod">Chapter ${S.ch + 1} of ${CH.length} · ${ch.area}</span><h2>${ch.title}</h2></div>`;
-  if (S.st === 0 && ch.req && stage() < ch.req.stage) {
-    const need = STAGE_LAND[ch.req.stage];
-    el.innerHTML = head + `<div class="card"><h3>🏗️ Grow your farm first</h3><p>${ch.req.t}</p><div class="bar2"><i style="width:${Math.min(100, landN() / need * 100)}%"></i></div><p class="small">Farm land: ${landN()} of ${need} plots. Tap a dim plot on the Farm tab to buy it. Earn coins from lessons, quizzes and your harvest.</p><button class="btn blue" id="tc">Go to the Farm</button></div>` + libraryHtml();
-    $('#tc').onclick = () => tab('farm'); return;
-  }
+
   const body = $('#tab-story');
   body.innerHTML = head + '<div id="step"></div>' + libraryHtml();
   const el2 = $('#step'), id = stepId(S.st);
@@ -181,7 +176,7 @@ function renderStory0() {
     const upd = () => { $('#fb').textContent = `${opened()} of ${step.need} needed opened. Each new card earns coins and XP.`; if (opened() >= step.need && !$('#nx')) cont(); };
     el2.querySelectorAll('.evc').forEach((b) => (b.onclick = () => {
       const i = +b.dataset.c; if (S.done[id + '.' + i]) return; S.done[id + '.' + i] = 1;
-      const c = 6 + 3 * count('library'); gain(c, 5); toast(`+${c} coins, +5 XP for checking evidence`); dTick('ev'); b.classList.add('open'); b.querySelector('div').textContent = step.cards[i].t; save(); renderTop(); upd();
+      const c = 6; gain(c, 5); toast(`+${c} coins, +5 XP for checking evidence`); dTick('ev'); b.classList.add('open'); b.querySelector('div').textContent = step.cards[i].t; save(); renderTop(); upd();
     }));
     upd();
   } else if (step.k === 'choice') renderChoice(el2, step, cont);
@@ -189,7 +184,7 @@ function renderStory0() {
 
 function renderChoice(el, step, cont) {
   const sub = S.sub;
-  const adv = step.why && count('square') ? `<div class="note">🌳 Village green tip: ask yourself what evidence would change your mind.</div>` : '';
+  const adv = '';
   if (!sub) {
     el.innerHTML = `<div class="card"><div class="mod">Club decision</div><h3>${step.q}</h3><p class="small">You earn reasoning rewards for how you explain your choice, not for how it turns out.</p>` + step.opts.map((o, i) => { const bad = o.req && !o.req(S); return `<button class="opt" data-o="${i}" ${bad ? 'disabled' : ''}>${o.l}${bad ? ` <small>(${o.reqT})</small>` : ''}</button>`; }).join('') + '</div>';
     el.querySelectorAll('.opt').forEach((b) => (b.onclick = () => { S.sub = { i: +b.dataset.o }; save(); render(); })); return;
@@ -213,7 +208,7 @@ function applyChoice(step, o, r) {
   S.sub = { i: step.opts.indexOf(o), done: 1, s: r.s, c: rc, x: rx };
   save(); render();
 }
-function autoBuild(t) { for (const k of Object.keys(S.own)) { const [x, y] = k.split(',').map(Number); if (!S.grid[y][x]) { S.grid[y][x] = { t, l: 1 }; return; } } }
+function autoBuild(t) { for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (zoneOpen(x, y) && !isWater(x, y) && !S.grid[y][x] && !isPath(x, y)) { S.grid[y][x] = { t, l: 1 }; return; } }
 function libraryHtml() {
   const done = CH.filter((c, i) => i < S.ch);
   if (!done.length) return '';
@@ -274,7 +269,7 @@ function renderAcademy() {
 
 // ---- Club Fund (hidden until unlocked) ----
 function renderFund() {
-  const el = $('#tab-fund'), r = 0.04 + 0.02 * Math.min(3, count('bank'));
+  const el = $('#tab-fund'), r = 0.04;
   el.innerHTML = `<div class="grid"><div class="card"><h3>Overview</h3>
     <div class="row"><span>Cash</span><b>🪙 ${fmt(S.coins)}</b></div><div class="row"><span>Club Savings</span><b>${fmt(S.save)}</b></div>
     <div class="row"><span>Debt</span><b class="down">−${fmt(S.debt)}</b></div><div class="row"><b>Net worth</b><b>${fmt(netWorth())}</b></div>
@@ -306,7 +301,9 @@ function renderNews() {
 // ---- Actions in the city ----
 function place(x, y) {
   const c = S.grid[y][x];
-  if (c || !owned(x, y)) { S.insp = [x, y]; render(); if (innerWidth < 780) $('#insp').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); return; }
+  if (c) { S.insp = [x, y]; render(); if (innerWidth < 780) $('#insp').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); return; }
+  if (!zoneOpen(x, y)) return toast(`${zoneOf(x, y).n} opens after chapter ${zoneOf(x, y).ch}.`);
+  if (isWater(x, y)) return toast('Water. Nothing can be built here.');
   S.insp = null; const t = S.sel;
   if (!B[t] || !S.unl.b[t]) return render();
   const p = cost(t), sc = B[t].sun || 0; if (S.coins < p) return toast(`Needs ${fmt(p)} coins. Earn more from lessons and evidence.`); if (S.sun < sc) return noSun(sc);
@@ -346,7 +343,6 @@ function upgradeAt(x, y) {
 function demolishAt(x, y) { const c = S.grid[y][x]; if (!c) return; S.coins += Math.round(cost(c.t, c.l) * 0.5); S.grid[y][x] = null; S.insp = null; save(); render(); }
 function renderInsp() {
   const el = $('#insp'), q = S.insp, c = q && S.grid[q[1]][q[0]];
-  if (q && !c && !owned(q[0], q[1])) { const p = landPrice(); el.innerHTML = `<div class="card"><h3>🌱 Unclaimed land</h3><p class="small" style="margin-top:0">Buy this plot to build or plant on it. Each new plot costs a little more. Any plot is open to you, in any order.</p><button class="btn big" id="bl">Buy plot · ${fmt(p)} coins</button></div>`; $('#bl').onclick = () => buyLand(q[0], q[1]); return; }
   if (!c) { el.innerHTML = ''; S.insp = null; return; }
   const d = B[c.t], up = S.unl.f.upgrade, max = c.l >= 3, p = cost(c.t, c.l);
   let work = '';
@@ -368,7 +364,7 @@ function renderInsp() {
 
 // ---- Scenic art (canvas, no image files) ----
 const W = 720, H = 400;
-const cv = $('#c'), ctx = cv.getContext('2d'), TW = 64, TH = 32, OX = 360, OY = 50;
+const cv = $('#c'), ctx = cv.getContext('2d'), TW = 64, TH = 32, OX = 0, OY = 0;
 const iso = (x, y) => [OX + (x - y) * TW / 2, OY + (x + y) * TH / 2];
 const hs = (a, b = 0) => { let h = (a * 374761393 + b * 668265263) >>> 0; h = ((h ^ (h >>> 13)) * 1274126177) >>> 0; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 function shade(hex, f) { const n = parseInt(hex.slice(1), 16); const c = (s) => Math.max(0, Math.min(255, Math.round(((n >> s) & 255) * f))); return `rgb(${c(16)},${c(8)},${c(0)})`; }
@@ -470,44 +466,63 @@ function box(x, y, h, col, w = 0.8) {
   poly([d, c, up(c), up(d)], shade(col, 0.88)); poly([c, b, up(b), up(c)], shade(col, 0.68)); poly([up(a), up(b), up(c), up(d)], shade(col, 1.06));
   return { a: up(a), b: up(b), c: up(c), d: up(d), top: [cx, cy - h + TH / 2 * s] };
 }
-const GREENS = ['#7cc044', '#86c94b', '#72b83c'];
-const isPath = (x, y) => (y === 7 && x < 8) || (x === 6 && y >= 3 && y <= 7);
+const ZCOL = [['#7cc044', '#86c94b', '#72b83c'], ['#8bb83a', '#94c243', '#80ad33'], ['#8fd05a', '#98d863', '#86c650'], ['#7cc06a', '#86c874', '#70b862']];
+const isPath = (x, y) => x < 7 && y < 7 && ((y === 5 && x < 6) || (x === 5 && y >= 2 && y <= 5));
+const cam = { x: 0, y: 128, z: 1 };
+const clampCam = () => { cam.z = Math.max(0.5, Math.min(1.8, cam.z)); cam.x = Math.max(-520, Math.min(520, cam.x)); cam.y = Math.max(-60, Math.min(520, cam.y)); };
+function homeCam() { cam.x = 0; cam.y = 128; cam.z = 1; }
 let hov = null;
 function draw() {
-  const st = stage(); ctx.clearRect(0, 0, W, H);
+  const st = stage(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, W, H); clampCam();
   const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, st === 2 ? '#7fae58' : '#6fa83c'); g.addColorStop(1, '#8cc04c'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-  for (let i = 0; i < 90; i++) { ctx.fillStyle = hs(i, 20) > .5 ? '#ffffff10' : '#00000008'; ctx.beginPath(); ctx.ellipse(hs(i, 21) * W, hs(i, 22) * H, 20 + hs(i, 23) * 40, 8 + hs(i, 24) * 14, 0, 0, 7); ctx.fill(); }
-  const near = (px, py) => Math.abs(px - OX) / 335 + Math.abs(py - (OY + 160)) / 185 < 1;
-  for (let i = 0; i < 70; i++) { const px = hs(i, 30) * W, py = 20 + hs(i, 31) * (H - 20); if (!near(px, py)) { if (i % 3) tree(ctx, px, py - 10, 1 + hs(i, 32) * .4); else rock(ctx, px, py, 1.3); } }
+  ctx.setTransform(cam.z, 0, 0, cam.z, W / 2 - cam.x * cam.z, H / 2 - cam.y * cam.z);
+  for (let i = 0; i < 90; i++) { ctx.fillStyle = hs(i, 20) > .5 ? '#ffffff10' : '#00000008'; ctx.beginPath(); ctx.ellipse(-800 + hs(i, 21) * 1600, -200 + hs(i, 22) * 1000, 20 + hs(i, 23) * 40, 8 + hs(i, 24) * 14, 0, 0, 7); ctx.fill(); }
+  for (let i = 0; i < 150; i++) { const px = -800 + hs(i, 30) * 1600, py = -200 + hs(i, 31) * 1000, tx = (px / 32 + (py - 16) / 16) / 2, ty = ((py - 16) / 16 - px / 32) / 2; if (tx > -2 && tx < N + 1 && ty > -2 && ty < N + 1) continue; if (i % 3) tree(ctx, px, py - 10, 1 + hs(i, 32) * .4); else rock(ctx, px, py, 1.3); }
   for (let d = 0; d < 2 * N - 1; d++) for (let y = 0; y < N; y++) {
     const x = d - y; if (x < 0 || x >= N) continue;
-    const [sx, sy] = iso(x, y), hv = hov && hov[0] === x && hov[1] === y, c = S.grid[y][x], k = x * 9 + y;
+    const [sx, sy] = iso(x, y), hv = hov && hov[0] === x && hov[1] === y, c = S.grid[y][x], k = x * 9 + y, zi = (y >= 7 ? 2 : 0) + (x >= 7 ? 1 : 0), water = isWater(x, y);
     const dia = [[sx, sy], [sx + TW / 2, sy + TH / 2], [sx, sy + TH], [sx - TW / 2, sy + TH / 2]];
-    poly(dia, isPath(x, y) && !c ? '#c9a46a' : GREENS[Math.floor(hs(x, y) * 3)]);
-    if (isPath(x, y) && !c) { ctx.fillStyle = '#a98250'; for (let i = 0; i < 4; i++) { ctx.beginPath(); ctx.arc(sx + (hs(k, i) - .5) * 36, sy + 16 + (hs(i, k) - .5) * 14, 1.6, 0, 7); ctx.fill(); } }
+    poly(dia, water ? '#4aa7d9' : isPath(x, y) && !c ? '#c9a46a' : ZCOL[zi][Math.floor(hs(x, y) * 3)]);
+    if (water) { ctx.strokeStyle = '#bfe6f7'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(sx - 10, sy + 14); ctx.lineTo(sx - 2, sy + 12); ctx.moveTo(sx + 2, sy + 20); ctx.lineTo(sx + 12, sy + 18); ctx.stroke(); }
+    else if (isPath(x, y) && !c) { ctx.fillStyle = '#a98250'; for (let i = 0; i < 4; i++) { ctx.beginPath(); ctx.arc(sx + (hs(k, i) - .5) * 36, sy + 16 + (hs(i, k) - .5) * 14, 1.6, 0, 7); ctx.fill(); } }
     else if (!c) { ctx.strokeStyle = '#3f7a2a99'; ctx.lineWidth = 1; for (let i = 0; i < 4; i++) { const px = sx + (hs(k, i + 5) - .5) * 38, py = sy + 16 + (hs(i, k + 3) - .5) * 14; ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px - 1, py - 4); ctx.moveTo(px + 2, py); ctx.lineTo(px + 3, py - 3); ctx.stroke(); } }
     ctx.strokeStyle = '#ffffff1c'; ctx.lineWidth = 1; ctx.beginPath(); dia.forEach(([a, b], i) => (i ? ctx.lineTo(a, b) : ctx.moveTo(a, b))); ctx.closePath(); ctx.stroke();
-    if (!c && !isPath(x, y)) { const r = hs(x, y + 50); if (r < 0.3) flowers(ctx, sx, sy + 16, k); else if (st < 2 && r > 0.9) tree(ctx, sx, sy + 2, .8); else if (r > 0.82) rock(ctx, sx + 6, sy + 18, .7); }
-    if (!owned(x, y)) { poly(dia, '#1b3a1255'); ctx.strokeStyle = '#ffffff55'; ctx.setLineDash([4, 4]); ctx.lineWidth = 1.5; ctx.beginPath(); dia.forEach(([a, b], i) => (i ? ctx.lineTo(a, b) : ctx.moveTo(a, b))); ctx.closePath(); ctx.stroke(); ctx.setLineDash([]); }
+    if (!c && !water && !isPath(x, y)) { const r = hs(x, y + 50); if (r < 0.3) flowers(ctx, sx, sy + 16, k); else if (r > (zi === 1 ? 0.7 : 0.9)) { tree(ctx, sx, sy + 2, .8); if (zi === 1) { ctx.fillStyle = '#e0392b'; [[-6, -2], [4, -6], [0, 4]].forEach(([a, b]) => { ctx.beginPath(); ctx.arc(sx + a, sy - 10 + b, 2, 0, 7); ctx.fill(); }); } } else if (r > 0.82) rock(ctx, sx + 6, sy + 18, .7); }
+    if (!zoneOpen(x, y)) poly(dia, '#10241077');
     if (c) drawBuilding(c.t, x, y, c.l);
     const sel = S.insp && S.insp[0] === x && S.insp[1] === y;
     if ((hv || sel) && !(c && !sel && !hv)) { ctx.strokeStyle = '#ffd23f'; ctx.lineWidth = 3; ctx.shadowColor = '#ffd23f'; ctx.shadowBlur = 8; ctx.beginPath(); dia.forEach(([a, b], i) => (i ? ctx.lineTo(a, b) : ctx.moveTo(a, b))); ctx.closePath(); ctx.stroke(); ctx.shadowBlur = 0; }
-    if (hv && !c && owned(x, y) && B[S.sel] && S.unl.b[S.sel]) { ctx.globalAlpha = 0.55; drawBuilding(S.sel, x, y, 1); ctx.globalAlpha = 1; }
+    if (hv && !c && zoneOpen(x, y) && !water && B[S.sel] && S.unl.b[S.sel]) { ctx.globalAlpha = 0.55; drawBuilding(S.sel, x, y, 1); ctx.globalAlpha = 1; }
   }
+  ctx.textAlign = 'center'; ctx.font = 'bold 15px sans-serif';
+  ZONES.forEach((z) => { const [lx, ly] = iso(z.x + 3.5, z.y + 3.5), t = S.ch >= z.ch ? z.n : `🔒 ${z.n} · after chapter ${z.ch}`, w = ctx.measureText(t).width + 18; ctx.fillStyle = S.ch >= z.ch ? '#fff6dccc' : '#2b2b2bcc'; ctx.fillRect(lx - w / 2, ly - 4, w, 24); ctx.fillStyle = S.ch >= z.ch ? '#3a2a14' : '#fff'; ctx.fillText(t, lx, ly + 13); });
+  ctx.textAlign = 'start';
 }
-function tileAt(ev) {
-  const r = cv.getBoundingClientRect(), px = (ev.clientX - r.left) * W / r.width, py = (ev.clientY - r.top) * H / r.height;
-  const dx = (px - OX) / (TW / 2), dy = (py - OY - TH / 2) / (TH / 2), x = Math.round((dy + dx) / 2), y = Math.round((dy - dx) / 2);
-  return x >= 0 && y >= 0 && x < N && y < N ? [x, y] : null;
-}
-cv.onmousemove = (e) => { hov = tileAt(e); const c = hov && S.grid[hov[1]][hov[0]]; $('#tip').textContent = c ? `${B[c.t].name} · level ${c.l}` : hov ? (owned(hov[0], hov[1]) ? 'Empty plot' : `Unclaimed land · ${landPrice()} coins`) : ''; draw(); };
-cv.onmouseleave = () => { hov = null; draw(); };
-cv.onclick = (e) => { const t = tileAt(e); if (t) place(t[0], t[1]); };
+function toWorld(ev) { const r = cv.getBoundingClientRect(), px = (ev.clientX - r.left) * W / r.width, py = (ev.clientY - r.top) * H / r.height; return [(px - W / 2) / cam.z + cam.x, (py - H / 2) / cam.z + cam.y]; }
+function tileAt(ev) { const [wx, wy] = toWorld(ev), dx = wx / (TW / 2), dy = (wy - TH / 2) / (TH / 2), x = Math.round((dy + dx) / 2), y = Math.round((dy - dx) / 2); return x >= 0 && y >= 0 && x < N && y < N ? [x, y] : null; }
+const ptrs = new Map(); let drag = null, pinch = 0;
+cv.style.touchAction = 'none';
+cv.onpointerdown = (e) => { cv.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, [e.clientX, e.clientY]); drag = { x: e.clientX, y: e.clientY, moved: false }; if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; pinch = Math.hypot(a[0] - b[0], a[1] - b[1]); drag.moved = true; } };
+cv.onpointermove = (e) => {
+  const r = cv.getBoundingClientRect(), k = W / r.width;
+  if (ptrs.has(e.pointerId)) {
+    const o = ptrs.get(e.pointerId); ptrs.set(e.pointerId, [e.clientX, e.clientY]);
+    if (ptrs.size === 2) { const [a, b] = [...ptrs.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) cam.z *= d / pinch; pinch = d; draw(); return; }
+    if (drag && (drag.moved || Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 5)) { drag.moved = true; cam.x -= (e.clientX - o[0]) * k / cam.z; cam.y -= (e.clientY - o[1]) * k / cam.z; hov = null; draw(); return; }
+  }
+  if (e.pointerType === 'mouse') { hov = tileAt(e); const c = hov && S.grid[hov[1]][hov[0]]; $('#tip').textContent = c ? `${B[c.t].name} · level ${c.l}` : hov ? (zoneOpen(hov[0], hov[1]) ? (isWater(hov[0], hov[1]) ? 'Water' : 'Empty plot') : `${zoneOf(hov[0], hov[1]).n} · opens after chapter ${zoneOf(hov[0], hov[1]).ch}`) : ''; draw(); }
+};
+cv.onpointerup = (e) => { const was = drag && !drag.moved && ptrs.size === 1; ptrs.delete(e.pointerId); if (ptrs.size < 2) pinch = 0; if (was) { const t = tileAt(e); if (t) place(t[0], t[1]); } if (!ptrs.size) drag = null; };
+cv.onpointercancel = (e) => { ptrs.delete(e.pointerId); drag = null; pinch = 0; };
+cv.onpointerleave = () => { hov = null; if (!ptrs.size) draw(); };
+cv.onwheel = (e) => { e.preventDefault(); cam.z *= e.deltaY < 0 ? 1.12 : 1 / 1.12; draw(); };
+function zoomBy(f) { cam.z *= f; draw(); }
+$('#zin').onclick = () => zoomBy(1.25); $('#zout').onclick = () => zoomBy(0.8); $('#zhome').onclick = () => { homeCam(); draw(); };
 
 function renderFarm() {
-  const st = stage(), next = STAGE_LAND[st + 1], n = landN();
-  $('#valley').innerHTML = `<b>${STAGES[st]}</b> · ${n} plots` + (next ? `<div class="bar2" style="margin:6px 0"><i style="width:${Math.min(100, n / next * 100)}%"></i></div><div class="small">Own ${next} plots for the next stage. Tap a dim plot to buy it. Next plot: ${fmt(landPrice())} coins.</div>` : `<div class="small">Your farm is fully grown. You can still buy more plots: ${fmt(landPrice())} coins each.</div>`) +
-    `<div class="row"><span>🐾 Animals</span><b>${animalsN()} / ${animalCap()} housed</b></div><div class="small">Answers earn coins. Sunlight ☀️ refills slowly and powers growth and bigger builds. Tap a plot or a home to plant, grow, buy animals and feed them.</div>`;
+  const st = stage();
+  $('#valley').innerHTML = `<b>${STAGES[st]}</b>` + ZONES.map((z) => `<div class="row"><span>${S.ch >= z.ch ? '✅' : '🔒'} ${z.n}</span><small>${S.ch >= z.ch ? 'open' : 'after chapter ' + z.ch}</small></div>`).join('') +
+    `<div class="row"><span>🐾 Animals</span><b>${animalsN()} / ${animalCap()} housed</b></div><div class="small">Drag the map to move around it. Scroll, pinch or use + and − to zoom. Answers earn coins. Sunlight ☀️ refills slowly and powers growth and bigger builds.</div>`;
   if (!B[S.sel] || !S.unl.b[S.sel]) S.sel = 'field';
   const lock = (n, icon, why) => `<div class="bld locked"><b>🔒 ${icon} ${n}</b><small>${why}</small></div>`;
   const chTxt = (k, kind) => { const c = unlCh(kind, k); return c ? `Unlocks after chapter ${c}` : 'Locked'; };
