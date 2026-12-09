@@ -251,7 +251,7 @@ function renderAcademy() {
     const first = !S.acad[l.id];
     if (first) { S.acad[l.id] = 1; gain(12, 15); save(); renderTop(); }
     const nxt = ACADEMY[a.l + 1];
-    el.innerHTML = `<div class="card"><h3>${first ? '🎉 Lesson complete!' : 'Lesson reviewed'}</h3><p>${first ? '+12 coins and +15 XP for finishing. A new story in the News tab is unlocked.' : 'Rewards are given once per lesson.'}</p>${nxt && first ? `<p class="small">${S.ch >= nxt.ch ? 'The next lesson is ready.' : 'The next lesson unlocks when the story reaches the next chapter.'}</p>` : ''}<button class="btn" id="bk">Back to the Academy</button></div>`;
+    el.innerHTML = `<div class="card"><h3>${first ? '🎉 Lesson complete!' : 'Lesson reviewed'}</h3><p>${first ? '+12 coins and +15 XP for finishing.' : 'Rewards are given once per lesson.'}</p>${nxt && first ? `<p class="small">${S.ch >= nxt.ch ? 'The next lesson is ready.' : 'The next lesson unlocks when the story reaches the next chapter.'}</p>` : ''}<button class="btn" id="bk">Back to the Academy</button></div>`;
     $('#bk').onclick = back; return;
   }
   const q = l.qs[a.i], id = qid(l, a.i), rw = ACAD_REWARD[q.d], dn = !!S.done[id];
@@ -294,8 +294,7 @@ function marketHtml() {
     <p><b>1. Check the source.</b> ${e.src}</p>
     <p><b>2. Spot the hype.</b> ${e.leo}<br><span class="small">Maya: "What is the evidence, and how long will it last?" · Sam: "Who gains if we follow this?"</span></p>
     <p><b>3. Write your view first, then talk.</b> <span class="small">Each member writes a guess and a reason before the group compares. Then answer for the club:</span></p>
-    <p><b>${e.q}</b></p>` + e.o.map((o, i) => `<button class="opt ${done && i === e.a ? 'ok' : ''}" data-m="${i}" ${done ? 'disabled' : ''}>${o}</button>`).join('') + (done ? `<p class="small">✅ ${e.w}</p>` : '<p class="small">Earn 6 coins for sound reasoning. The reward does not depend on whether the market makes you a profit.</p>') + `<p><b>4. Then act.</b> What it does today: ${e.eff}</p><p class="small">The effect lasts only today and prices return to normal tomorrow. These prices are consequences. They are not the score.</p></div>
-    <details class="lib"><summary>📚 All headlines the valley can print (one is live per day)</summary>${MARKET.map((m) => `<div class="card"><div class="mod">${m.cat}</div><b>${m.t}</b><p class="small">${m.eff}</p></div>`).join('')}</details>`;
+    <p><b>${e.q}</b></p>` + e.o.map((o, i) => `<button class="opt ${done && i === e.a ? 'ok' : ''}" data-m="${i}" ${done ? 'disabled' : ''}>${o}</button>`).join('') + (done ? `<p class="small">✅ ${e.w}</p>` : '<p class="small">Earn 6 coins for sound reasoning. The reward does not depend on whether the market makes you a profit.</p>') + `<p><b>4. Then act.</b> What it does today: ${e.eff}</p><p class="small">The effect lasts only today and prices return to normal tomorrow. These prices are consequences. They are not the score.</p></div>`;
 }
 function marketBind() {
   const e = mkToday(); let tried = 0;
@@ -305,20 +304,7 @@ function marketBind() {
     const c = tried ? 3 : 6; gain(c, 3); S.mk.a = 1; toast(`+${c} coins`); save(); render();
   }));
 }
-function renderNews() {
-  const list = NEWS.filter((n) => (n.les ? !!S.acad[n.les] : S.ch >= n.at)).reverse();
-  $('#tab-news').innerHTML = marketHtml() + `<div class="card"><h3>Valley News</h3><p class="small">🎭 <b>Fictional game news</b> is invented for the game. 🔬 <b>Real research</b> is labelled, linked and comes with its limits. Answer the question under each story to earn coins and XP once.</p></div>` + list.map((n) => {
-    const done = S.news[n.id], body = typeof n.body === 'function' ? n.body(S) : n.body;
-    return `<div class="card"><span class="tag ${n.kind}">${n.kind === 'research' ? '🔬 Real research' : '🎭 Fictional game news'}</span> <span class="small">${n.theme}</span><h3>${n.title}</h3><p>${body}</p>${n.link ? `<p class="small"><a href="${n.link}" target="_blank" rel="noopener">Read the original source</a></p>` : ''}<p><b>${n.q}</b></p>` +
-      n.o.map((o, i) => `<button class="opt ${done ? (i === n.a ? 'ok' : '') : ''}" data-n="${n.id}" data-o="${i}" ${done ? 'disabled' : ''}>${o}</button>`).join('') + (done ? '<p class="small">✅ Answered</p>' : '') + '</div>';
-  }).join('');
-  marketBind();
-  document.querySelectorAll('#tab-news .opt[data-n]').forEach((b) => (b.onclick = () => {
-    const n = NEWS.find((x) => x.id === b.dataset.n), i = +b.dataset.o;
-    if (i !== n.a) { b.classList.add('no'); toast('Not quite. Check the evidence and try again.'); return; }
-    S.news[n.id] = 1; gain(5, 5); toast('+5 coins, +5 XP'); save(); render();
-  }));
-}
+function renderNews() { $('#tab-news').innerHTML = marketHtml(); marketBind(); }
 
 // ---- Actions in the city ----
 function place(x, y) {
@@ -355,7 +341,6 @@ function sell(k) { const n = S.inv[k] || 0; if (!n) return; const v = n * priceO
 function renderInv() {
   const items = Object.entries(S.inv).filter(([, n]) => n > 0);
   $('#inv').innerHTML = items.length ? items.map(([k, n]) => `<div class="row"><span>${GOODS[k].icon} ${GOODS[k].n} × ${n}</span><button class="btn ghost" data-s="${k}">Sell · ${n * priceOf(k)}</button></div>`).join('') + `<p class="small">Feed animals with crops before selling them. Prices are fixed. Goods are limited by sunlight, which refills slowly.</p>` : `<p class="small">Nothing stored yet. Plant a crop, grow it with ☀️ sunlight, then harvest.</p>`;
-  $('#inv').insertAdjacentHTML('afterbegin', `<div class="note" style="margin-top:0">📰 <b>Today (fictional):</b> ${mkToday().t}<br><span class="small">${mkToday().eff} See the News tab to decide with the club.</span></div>`);
   $('#inv').querySelectorAll('[data-s]').forEach((b) => (b.onclick = () => sell(b.dataset.s)));
 }
 function upgradeAt(x, y) {
