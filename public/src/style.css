@@ -64,7 +64,7 @@ input[type=range]{width:100%;accent-color:#2f7a2f}
 details.lib{margin-top:10px;color:#fff6dc}details.lib summary{cursor:pointer;font-weight:800;text-shadow:0 1px 4px #000a;margin-bottom:8px}details.lib .card{color:var(--ink)}
 #insp .card{margin:0}
 @media(max-width:780px){.cityrow{grid-template-columns:1fr}}
-#tab-story{max-width:780px;margin:0 auto}
+#tab-story,#tab-academy{max-width:780px;margin:0 auto}
 
 .stats{display:flex;align-items:center;gap:6px;flex-wrap:nowrap}
 .stats .pill{margin-left:0;white-space:nowrap}

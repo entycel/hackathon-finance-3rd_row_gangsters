@@ -32,7 +32,7 @@ const FUND_NAMES = { fund: 'Club Fund', loans: 'loans', upgrade: 'upgrades' };
 function fresh() {
   const g = Array.from({ length: N }, () => Array(N).fill(null));
   g[3][3] = { t: 'house', l: 1 }; g[4][3] = { t: 'field', l: 1, crop: null, g: 0 }; g[3][4] = { t: 'field', l: 1, crop: null, g: 0 };
-  return { water: 4, inv: {}, coins: 100, xp: 0, trust: 50, ev: 0, infl: 1, save: 0, debt: 0, grid: g, ch: 0, st: 0, fl: {}, done: {}, tries: {},
+  return { acad: {}, ac: { l: null, i: 0, p: 'list' }, water: 4, inv: {}, coins: 100, xp: 0, trust: 50, ev: 0, infl: 1, save: 0, debt: 0, grid: g, ch: 0, st: 0, fl: {}, done: {}, tries: {},
     unl: { b: { field: 1 }, f: {}, c: { wheat: 1 } }, news: {}, sum: null, sub: null, insp: null, tab: 'story', sel: 'field', seen: {} };
 }
 let S;
@@ -182,6 +182,53 @@ function widget() {
   $('#r').oninput = u; $('#y').oninput = u; u();
 }
 
+
+// ---- Club Academy: 8-topic investing course (unlocks with lessons and story) ----
+const lAvail = (i) => i === 0 || (S.acad[ACADEMY[i - 1].id] && S.ch >= ACADEMY[i].ch);
+const qid = (l, i) => `ac.${l.id}.${i}`;
+const srcLinks = (l) => l.src.map((s) => `<a href="${s.u}" target="_blank" rel="noopener">${s.t}</a>`).join(' · ');
+function renderAcademy() {
+  const el = $('#tab-academy'), a = S.ac;
+  if (a.l === null) {
+    const shown = ACADEMY.filter((l, i) => lAvail(i)), hidden = ACADEMY.length - shown.length;
+    el.innerHTML = `<div class="chap"><span class="mod">F3 · Investing because TikTok said so</span><h2>Club Academy</h2></div>
+      <div class="card"><p>Eight short lessons with graded questions. Each one is part of the club's story. Correct answers earn XP and coins, and finishing a lesson also gives 💧 water for your farm.</p>
+      <p class="small">📘 Source-based ideas are marked and linked in each lesson. 🎭 Club scenarios are fictional. All money here is fictional. This is education, not personal advice. Canadian and US guides are not Lithuanian rules, so check your own national regulator.</p></div>` +
+      shown.map((l) => { const i = ACADEMY.indexOf(l), n = l.qs.filter((q, k) => S.done[qid(l, k)]).length; return `<div class="card say"><div class="av">${S.acad[l.id] ? '✅' : '🎓'}</div><div class="bub"><b>Lesson ${i + 1} of ${ACADEMY.length}</b>${l.title}<div class="small">${n}/${l.qs.length} questions answered</div></div><button class="btn ${S.acad[l.id] ? 'ghost' : ''}" data-l="${i}">${S.acad[l.id] ? 'Review' : n ? 'Continue' : 'Start'}</button></div>`; }).join('') +
+      (hidden ? `<p class="small" style="color:#fff6dc;text-shadow:0 1px 3px #000a">More lessons unlock as you finish lessons and story chapters.</p>` : '<div class="card"><h3>🎉 Course complete</h3><p>You finished the Club Academy. Keep checking the News tab for stories linked to your lessons.</p></div>');
+    el.querySelectorAll('[data-l]').forEach((b) => (b.onclick = () => { const l = ACADEMY[+b.dataset.l]; S.ac = { l: +b.dataset.l, i: Math.max(0, l.qs.findIndex((q, k) => !S.done[qid(l, k)])), p: 'read' }; save(); renderAcademy(); }));
+    return;
+  }
+  const l = ACADEMY[a.l], back = () => { S.ac = { l: null, i: 0, p: 'list' }; save(); renderAcademy(); };
+  if (a.p === 'read') {
+    el.innerHTML = `<div class="chap"><span class="mod">Lesson ${a.l + 1} of ${ACADEMY.length}</span><h2>${l.title}</h2></div><div class="card"><div class="mod">🎭 Fictional club scenario</div><p>${l.scene}</p></div>
+      <div class="card lesson-card"><div class="mod">📘 Source-based ideas</div>${l.learn.map((p) => `<p>${p}</p>`).join('')}<p class="small">Sources: ${srcLinks(l)}</p><p class="small">Rewritten in the game's own words. Not Lithuanian regulation. Fictional money only. Not personal advice.</p></div>
+      <button class="btn" id="go">Start the questions</button> <button class="btn ghost" id="bk">Back</button>`;
+    $('#go').onclick = () => { S.ac.p = 'quiz'; save(); renderAcademy(); }; $('#bk').onclick = back; return;
+  }
+  if (a.i >= l.qs.length) {
+    const first = !S.acad[l.id];
+    if (first) { S.acad[l.id] = 1; gain(12, 15); S.water += 3; save(); renderTop(); }
+    const nxt = ACADEMY[a.l + 1];
+    el.innerHTML = `<div class="card"><h3>${first ? '🎉 Lesson complete!' : 'Lesson reviewed'}</h3><p>${first ? '+12 coins, +15 XP and +3 💧 for finishing. A new story in the News tab is unlocked.' : 'Rewards are given once per lesson.'}</p>${nxt && first ? `<p class="small">${S.ch >= nxt.ch ? 'The next lesson is ready.' : 'The next lesson unlocks when the story reaches the next chapter.'}</p>` : ''}<button class="btn" id="bk">Back to the Academy</button></div>`;
+    $('#bk').onclick = back; return;
+  }
+  const q = l.qs[a.i], id = qid(l, a.i), rw = ACAD_REWARD[q.d], dn = !!S.done[id];
+  el.innerHTML = `<div class="chap"><span class="mod">Lesson ${a.l + 1} · Question ${a.i + 1} of ${l.qs.length}</span><h2>${l.title}</h2></div>
+    <div class="card"><div class="mod">${ACAD_DIFF[q.d]} · ${q.k} · ${dn ? 'already rewarded' : `+${rw[0]} coins, +${rw[1]} XP`}</div><h3>${q.q}</h3>` + q.o.map((o, i) => `<button class="opt" data-o="${i}">${o}</button>`).join('') + `<div id="fb"></div></div>`;
+  let ok = false;
+  el.querySelectorAll('.opt').forEach((b) => (b.onclick = () => {
+    if (ok) return; const i = +b.dataset.o; S.tries[id] = (S.tries[id] || 0) + 1;
+    if (i !== q.a) { b.classList.add('no'); $('#fb').innerHTML = `<div class="note"><b>Not quite.</b> ${q.e[i]} Try again.</div>`; return; }
+    ok = true; b.classList.add('ok');
+    let msg = '';
+    if (!S.done[id]) { S.done[id] = 1; const f = S.tries[id] === 1, c = f ? rw[0] : Math.floor(rw[0] / 2), x = f ? rw[1] : Math.floor(rw[1] / 2); gain(c, x); msg = `<p class="small">+${c} coins, +${x} XP${f ? '' : ' (half, because of a retry)'}</p>`; renderTop(); }
+    save();
+    $('#fb').innerHTML = `<div class="good"><b>Correct.</b> ${q.e[q.a]}<br><br><b>The idea:</b> ${q.th}</div><div class="note"><b>Why the others are wrong</b><br>${q.o.map((o, k) => k === q.a ? '' : `• ${o}<br>&nbsp;&nbsp;${q.e[k]}`).filter(Boolean).join('<br>')}</div>${msg}<button class="btn" id="nx">${a.i + 1 >= l.qs.length ? 'Finish the lesson' : 'Next question'}</button>`;
+    $('#nx').onclick = () => { S.ac.i++; save(); renderAcademy(); };
+  }));
+}
+
 // ---- Club Fund (hidden until unlocked) ----
 function renderFund() {
   const el = $('#tab-fund'), r = 0.04 + 0.02 * Math.min(3, count('bank'));
@@ -200,7 +247,7 @@ function renderFund() {
 
 // ---- News (unlocks with the story) ----
 function renderNews() {
-  const list = NEWS.filter((n) => S.ch >= n.at).reverse();
+  const list = NEWS.filter((n) => (n.les ? !!S.acad[n.les] : S.ch >= n.at)).reverse();
   $('#tab-news').innerHTML = `<div class="card"><h3>Valley News</h3><p class="small">🎭 <b>Fictional game news</b> is invented for the game. 🔬 <b>Real research</b> is labelled, linked and comes with its limits. Answer the question under each story to earn coins and XP once.</p></div>` + list.map((n) => {
     const done = S.news[n.id], body = typeof n.body === 'function' ? n.body(S) : n.body;
     return `<div class="card"><span class="tag ${n.kind}">${n.kind === 'research' ? '🔬 Real research' : '🎭 Fictional game news'}</span> <span class="small">${n.theme}</span><h3>${n.title}</h3><p>${body}</p>${n.link ? `<p class="small"><a href="${n.link}" target="_blank" rel="noopener">Read the original source</a></p>` : ''}<p><b>${n.q}</b></p>` +
@@ -419,7 +466,7 @@ function renderTop() {
   $('#coins').textContent = fmt(S.coins); $('#xp').textContent = `${S.xp} · ${RANKS[level() - 1]}`; $('#xp').dataset.s = S.xp; $('#trust').textContent = S.trust;
 }
 function renderNav() {
-  const tabs = [['story', '📖', 'Story'], ['farm', '🚜', 'Farm'], ...(S.unl.f.fund ? [['fund', '🏦', 'Club Fund']] : []), ['news', '📰', 'News']];
+  const tabs = [['story', '📖', 'Story'], ['academy', '🎓', 'Academy'], ['farm', '🚜', 'Farm'], ...(S.unl.f.fund ? [['fund', '🏦', 'Club Fund']] : []), ['news', '📰', 'News']];
   $('#nav').innerHTML = tabs.map(([k, i, n]) => `<button data-tab="${k}" class="${S.tab === k ? 'on' : ''}">${i}<span>${n}</span></button>`).join('');
   $('#nav').querySelectorAll('button').forEach((b) => (b.onclick = () => tab(b.dataset.tab)));
 }
@@ -427,7 +474,7 @@ function render() {
   if (S.tab === 'fund' && !S.unl.f.fund) S.tab = 'story';
   renderTop(); renderNav();
   document.querySelectorAll('.tab').forEach((e) => e.classList.toggle('on', e.id === 'tab-' + S.tab));
-  if (S.tab === 'story') renderStory(); if (S.tab === 'farm') { renderFarm(); draw(); } if (S.tab === 'fund') renderFund(); if (S.tab === 'news') renderNews();
+  if (S.tab === 'story') renderStory(); if (S.tab === 'academy') renderAcademy(); if (S.tab === 'farm') { renderFarm(); draw(); } if (S.tab === 'fund') renderFund(); if (S.tab === 'news') renderNews();
 }
 function tab(t) { S.tab = t; render(); }
 $('#reset').onclick = () => { if (confirm('Reset all progress?')) { S = fresh(); save(); render(); } };
