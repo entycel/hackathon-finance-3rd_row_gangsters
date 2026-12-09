@@ -1,4 +1,4 @@
-# Harvest Club
+# FarmFolio
 
 Hackathon app · MNG304 Topic 08 · F3 "Investing because TikTok said so"
 

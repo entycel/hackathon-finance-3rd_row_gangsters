@@ -1,4 +1,4 @@
-// Story, lessons and news for Harvest Club (theme F3: "Investing because TikTok said so").
+// Story, lessons and news for FarmFolio Club (theme F3: "Investing because TikTok said so").
 // All game people, products and prices are FICTIONAL. Example numbers are invented.
 // Real research is only used where labelled, with its limits stated.
 // Step kinds: say, lesson, quiz, pick, evidence, choice. Choice effects: coins (net), save, loan (debt added), trust, ev (evidence score), flag, build.
@@ -9,7 +9,7 @@ window.CHAPTERS = [
 { id: 'c1', area: 'Decisions under risk and uncertainty', title: 'Hail on the horizon',
   unlock: { b: ['house'] },
   steps: [
-    { k: 'say', who: 'narr', t: `You and three friends inherit a small farm and a shared jar of 100 coins. You call yourselves the Harvest Club. The plan: grow the farm into a town, then a city, and decide every big money question together.` },
+    { k: 'say', who: 'narr', t: `You and three friends inherit a small farm and a shared jar of 100 coins. You call yourselves the FarmFolio Club. The plan: grow the farm into a town, then a city, and decide every big money question together.` },
     { k: 'say', who: 'maya', t: `I'll be treasurer. Every coin we lose is a coin we can't use to build.` },
     { k: 'say', who: 'dana', t: `The forecast says a 30% chance of hail this week. That is a number we can work with.` },
     { k: 'lesson', title: 'Risk or uncertainty?', t: `<b>Risk</b> means you know the possible outcomes and roughly how likely each is, like a 30% hail forecast. <b>Uncertainty</b> means you do not know the odds, like a brand-new product with no history. Real investing mixes both.<br><br><b>Expected value</b> multiplies each outcome by its chance. Example (invented): hail would ruin 100 coins of crops, with a 30% chance. Expected loss: 0.3 × 100 = 30 coins.<br><br>Higher possible return usually comes with higher risk. A good decision can still end badly, and a bad one can end well. Judge the decision, not only the result.` },
