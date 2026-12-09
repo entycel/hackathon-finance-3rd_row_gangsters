@@ -216,7 +216,7 @@ function renderNews() {
 // ---- Actions in the city ----
 function place(x, y) {
   const c = S.grid[y][x];
-  if (c) { S.insp = [x, y]; render(); if (innerWidth < 780) .scrollIntoView({ block: 'nearest', behavior: 'smooth' }); return; }
+  if (c) { S.insp = [x, y]; render(); if (innerWidth < 780) $('#insp').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); return; }
   S.insp = null; const t = S.sel;
   if (!B[t] || !S.unl.b[t]) return render();
   const p = cost(t); if (S.coins < p) return toast(`Needs ${fmt(p)} coins. Earn more from lessons and evidence.`);
